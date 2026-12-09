@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulado — Framework Front-End (Vue 3, Vite, Pinia, Axios, Tailwind)</title>
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#121a33; --card:#161f3d; --card2:#1d2850;
+    --line:#2a3766; --txt:#e8ecf8; --mut:#9aa6cc;
+    --ok:#34d399; --okbg:#0f3b2e; --bad:#f87171; --badbg:#431a1f;
+    --acc:#7aa2ff; --acc2:#a78bfa; --warn:#fbbf24;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 20% -10%, #1b2550 0%, var(--bg) 60%) no-repeat, var(--bg);
+    color:var(--txt);
+    font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  h1{font-size:1.35rem;margin:0 0 4px;letter-spacing:-.01em}
+  h2{font-size:1.1rem;margin:0 0 12px}
+  .sub{color:var(--mut);font-size:.9rem;margin:0 0 24px}
+  code{
+    background:#0a0f22;border:1px solid var(--line);border-radius:6px;
+    padding:1px 5px;font:.88em ui-monospace,"Cascadia Code",Consolas,monospace;
+    color:#c9d6ff;white-space:nowrap;
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grow{flex:1}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);
+    background:var(--card2);color:var(--txt);padding:10px 16px;transition:.15s}
+  button:hover:not(:disabled){border-color:var(--acc);background:#243165}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .primary{background:linear-gradient(180deg,#5b86ff,#4062e0);border-color:#5b86ff;font-weight:600}
+  .primary:hover:not(:disabled){background:linear-gradient(180deg,#6b93ff,#4a6ced);border-color:#8aa8ff}
+  .ghost{background:transparent}
+
+  /* --- setup --- */
+  .modes{display:grid;gap:12px;grid-template-columns:1fr}
+  @media(min-width:640px){.modes{grid-template-columns:1fr 1fr 1fr}}
+  .mode{text-align:left;padding:16px;display:block;height:100%}
+  .mode b{display:block;margin-bottom:4px;font-size:1rem}
+  .mode span{color:var(--mut);font-size:.85rem;line-height:1.4;display:block}
+  .mode.sel{border-color:var(--acc);background:#223063;box-shadow:0 0 0 1px var(--acc) inset}
+  .temas{display:grid;gap:8px;grid-template-columns:1fr}
+  @media(min-width:560px){.temas{grid-template-columns:1fr 1fr}}
+  label.chk{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);
+    border-radius:10px;background:var(--bg2);cursor:pointer;font-size:.92rem}
+  label.chk:hover{border-color:var(--acc)}
+  label.chk input{width:16px;height:16px;accent-color:var(--acc)}
+  .tcount{color:var(--mut);font-size:.8rem;margin-left:auto}
+  input[type=number],select,textarea{
+    font:inherit;background:var(--bg2);color:var(--txt);border:1px solid var(--line);
+    border-radius:10px;padding:9px 12px;width:100%}
+  textarea{min-height:110px;resize:vertical;line-height:1.5}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+
+  /* --- quiz --- */
+  .topbar{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .pill{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+    padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--mut)}
+  .pill.vue{color:#6ee7b7;border-color:#1f6b52}
+  .pill.router{color:#86efac;border-color:#2f6b36}
+  .pill.vite{color:#c4b5fd;border-color:#4c3a86}
+  .pill.pinia{color:#fcd34d;border-color:#7a5c12}
+  .pill.axios{color:#93c5fd;border-color:#2b4d8f}
+  .pill.tailwind{color:#67e8f9;border-color:#15617a}
+  .pill.responsivo{color:#5eead4;border-color:#166b63}
+  .pill.integracao{color:#fda4af;border-color:#86364a}
+  .pill.oficial{color:#fdba74;border-color:#8a4f1a}
+  .timer{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut);font-size:.9rem}
+  .timer.low{color:var(--warn)}
+  .bar{height:6px;background:var(--bg2);border-radius:999px;overflow:hidden;margin-bottom:18px;border:1px solid var(--line)}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+  .q{font-size:1.08rem;font-weight:600;margin:0 0 18px;line-height:1.5}
+  .opts{display:grid;gap:10px}
+  .opt{display:flex;gap:12px;text-align:left;align-items:flex-start;padding:13px 14px;width:100%;
+    background:var(--bg2);line-height:1.45}
+  .opt kbd{flex:0 0 24px;height:24px;display:grid;place-items:center;border-radius:6px;
+    background:var(--card2);border:1px solid var(--line);font:.78rem ui-monospace,monospace;color:var(--mut)}
+  .opt.sel{border-color:var(--acc);background:#223063}
+  .opt.ok{border-color:var(--ok);background:var(--okbg)}
+  .opt.ok kbd{background:var(--ok);color:#06281c;border-color:var(--ok)}
+  .opt.bad{border-color:var(--bad);background:var(--badbg)}
+  .opt.bad kbd{background:var(--bad);color:#3b0c0c;border-color:var(--bad)}
+  .opt:disabled{opacity:1}
+  .fb{margin-top:16px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);font-size:.93rem}
+  .fb b{display:block;margin-bottom:5px}
+  .fb.ok{border-color:#1f6b52;background:var(--okbg)}
+  .fb.ok b{color:var(--ok)}
+  .fb.bad{border-color:#86364a;background:var(--badbg)}
+  .fb.bad b{color:var(--bad)}
+  .fb.gab{border-color:#4c3a86;background:#1d1a3d}
+  .fb.gab b{color:var(--acc2)}
+  .nav{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .nav .grow{flex:1 1 auto}
+
+  /* --- resultado --- */
+  .score{text-align:center;padding:14px 0 4px}
+  .score .n{font-size:3rem;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .score .n small{font-size:1.1rem;color:var(--mut);font-weight:600}
+  .score p{color:var(--mut);margin:8px 0 0}
+  .bytema{display:grid;gap:10px;margin-top:20px}
+  .tline{display:flex;align-items:center;gap:12px;font-size:.9rem}
+  .tline .nm{flex:0 0 120px}
+  .tline .tb{flex:1;height:8px;background:var(--bg2);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+  .tline .tb i{display:block;height:100%;border-radius:999px}
+  .tline .vl{flex:0 0 58px;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+  .rev{border-left:3px solid var(--bad);padding:12px 14px;margin-bottom:12px;background:var(--bg2);
+    border-radius:0 12px 12px 0;font-size:.93rem}
+  .rev .rq{font-weight:600;margin-bottom:8px}
+  .rev .ra{color:var(--bad)}
+  .rev .rc{color:var(--ok)}
+  .rev .rx{color:var(--mut);margin-top:8px;font-size:.9rem}
+  .hint{color:var(--mut);font-size:.82rem;margin-top:14px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ SETUP ============ -->
+  <section id="setup">
+    <h1>Simulado — Framework Front-End</h1>
+    <p class="sub">Avaliação formativa conceitual — Profa. Tatiana Almeida · Sistema CTI Insights.
+       Vue 3 · Vue Router · Pinia · Axios · Tailwind · responsividade · Vite.<br>
+       <span id="totalQ"></span> questões, incluindo as <b>16 do guia da professora</b> com o gabarito oficial;
+       as demais são ancoradas no guia de estudo e no código real do seu projeto.</p>
+
+    <div class="card">
+      <h2>1. Modo</h2>
+      <div class="modes">
+        <button class="mode sel" data-mode="estudo">
+          <b>Estudo</b>
+          <span>Corrige a cada questão e explica o porquê. Sem tempo. É aqui que se aprende.</span>
+        </button>
+        <button class="mode" data-mode="prova">
+          <b>Prova</b>
+          <span>Cronômetro de 1min30 por questão, correção só no fim. Simula a avaliação.</span>
+        </button>
+        <button class="mode" data-mode="relampago">
+          <b>Relâmpago</b>
+          <span>10 questões sorteadas, correção imediata. Para revisar em 5 minutos.</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Temas</h2>
+      <div class="temas" id="temas"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="ghost" id="todos">Marcar todos</button>
+        <button class="ghost" id="nenhum">Desmarcar todos</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Quantidade e formato</h2>
+      <div class="row">
+        <div style="flex:1 1 180px">
+          <label class="sub" style="display:block;margin:0 0 6px">Nº de questões</label>
+          <input type="number" id="qtd" min="1" max="99" value="20">
+        </div>
+        <div style="flex:1 1 220px">
+          <label class="sub" style="display:block;margin:0 0 6px">Tipo</label>
+          <select id="tipo">
+            <option value="todas">Múltipla escolha + discursivas</option>
+            <option value="mc">Só múltipla escolha</option>
+            <option value="aberta">Só discursivas (com gabarito)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:18px">
+        <button class="primary grow" id="start">Começar simulado</button>
+      </div>
+      <p class="hint">Atalhos durante o simulado: <code>1</code>–<code>5</code> escolhem a alternativa,
+         <code>Enter</code> avança, <code>Esc</code> sai.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section id="quiz" class="hide">
+    <div class="topbar">
+      <span class="pill" id="qTema">tema</span>
+      <span class="pill" id="qNum">1 / 20</span>
+      <span class="timer hide" id="qTimer">00:00</span>
+    </div>
+    <div class="bar"><i id="qBar" style="width:0%"></i></div>
+
+    <div class="card">
+      <p class="q" id="qText"></p>
+      <div class="opts" id="qOpts"></div>
+      <div id="qAberta" class="hide">
+        <textarea id="qResp" placeholder="Escreva sua resposta com suas palavras — depois compare com o gabarito."></textarea>
+      </div>
+      <div id="qFb"></div>
+      <div class="nav" id="qNav"></div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="sair">Sair do simulado</button>
+    </div>
+  </section>
+
+  <!-- ============ RESULTADO ============ -->
+  <section id="result" class="hide">
+    <div class="card">
+      <div class="score">
+        <div class="n" id="rScore">0<small>/0</small></div>
+        <p id="rMsg"></p>
+      </div>
+      <div class="bytema" id="rTemas"></div>
+    </div>
+    <div id="rRev"></div>
+    <div class="row">
+      <button class="primary" id="again">Novo simulado</button>
+      <button id="redoErr">Refazer só as que errei</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* =========================================================================
+   BANCO DE QUESTÕES
+   tipo 'mc'     -> opcoes + correta (índice) + explicacao
+   tipo 'aberta' -> gabarito (resposta modelo), auto-avaliada
+   Use `backticks` para marcar código no enunciado/alternativas.
+   ========================================================================= */
+const BANCO = [
+
+/* ================= AS 16 QUESTÕES DO GUIA DA PROFESSORA ==================
+   Transcritas do PDF "Formativa_Front_end" (Profa. Tatiana Almeida), com o
+   gabarito oficial dela + comentário. As alternativas são sorteadas, então a
+   letra muda — vale o conteúdo.
+   ========================================================================= */
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Vue 3) Em `const nome = ref(\'Ana\')`, como mudar o valor dentro do script?',
+ opcoes:['`nome = \'Bia\'`','`nome.value = \'Bia\'`','`ref.nome = \'Bia\'`','`this.nome = \'Bia\'`'],
+ correta:1,
+ explicacao:'Gabarito oficial: b. O `ref()` embrulha o valor em um objeto, então no script o acesso é por `.value`. No template o Vue desembrulha sozinho — é só lá que se escreve `{{ nome }}`.'},
+
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Vue Router) Qual componente mostra a página da rota atual?',
+ opcoes:['`<RouterView>`','`<RouterLink>`','`<App>`','`<Router>`'],
+ correta:0,
+ explicacao:'Gabarito oficial: a. `<RouterView />` é o buraco onde a rota atual é renderizada (fica no `App.vue`, abaixo do menu). `<RouterLink>` é o link que navega.'},
+
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Pinia) O Pinia serve para:',
+ opcoes:['Criar rotas','Estilizar componentes','Guardar dados compartilhados entre componentes','Instalar pacotes'],
+ correta:2,
+ explicacao:'Gabarito oficial: c. Estado global = fonte única da verdade para dados que várias páginas usam (usuário logado, carrinho, filtros), evitando prop drilling.'},
+
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Axios) Qual comando busca a lista de produtos de uma API?',
+ opcoes:['`axios.post(\'/produtos\')`','`axios.delete(\'/produtos\')`','`axios.put(\'/produtos\')`','`axios.get(\'/produtos\')`'],
+ correta:3,
+ explicacao:'Gabarito oficial: d. GET lê (Read), POST cria, PUT/PATCH atualiza, DELETE exclui — o mapa do CRUD para verbos HTTP.'},
+
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Tailwind CSS) A classe `bg-blue-500` deixa:',
+ opcoes:['O texto azul','O fundo azul','A borda azul','A sombra azul'],
+ correta:1,
+ explicacao:'Gabarito oficial: b. `bg-` = background, `text-` = cor do texto, `border-` = borda. O número é o tom, de 50 (mais claro) a 950 (mais escuro).'},
+
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Responsividade) Com `grid grid-cols-1 md:grid-cols-3`, quantas colunas aparecem no celular e no desktop?',
+ opcoes:['3 e 1','1 e 1','1 e 3','3 e 3'],
+ correta:2,
+ explicacao:'Gabarito oficial: c. A classe sem prefixo é a base (celular): 1 coluna. O `md:` vale de 768px para cima — e continua valendo no desktop, porque não há prefixo maior sobrescrevendo.'},
+
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Vue 3) Qual diretiva repete um elemento para cada item de uma lista?',
+ opcoes:['`v-if`','`v-model`','`v-for`','`v-show`'],
+ correta:2,
+ explicacao:'Gabarito oficial: c. E sempre com `:key="item.id"` — única e estável, para o Vue saber qual item mudou.'},
+
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Vue Router) Para ler o `id` da URL `/produtos/:id` dentro do componente, usa-se:',
+ opcoes:['`useRouter().id`','`useRoute().params.id`','`useRoute().query.id`','`router.push(id)`'],
+ correta:1,
+ explicacao:'Gabarito oficial: b. `params` = parte do caminho (`/produtos/7`); `query` = o que vem depois do `?` (`/produtos?pagina=2`). E atenção: `params.id` chega como TEXTO.'},
+
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Pinia) Para desestruturar o state de uma store sem perder a reatividade, usa-se:',
+ opcoes:['`storeToRefs()`','`toRaw()`','`defineStore()`','`createPinia()`'],
+ correta:0,
+ explicacao:'Gabarito oficial: a. `const { nome, logado } = storeToRefs(store)` mantém a ligação reativa. Desestruturar direto (`const { nome } = store`) copia o valor e a tela para de atualizar. As ACTIONS, sim, podem ser desestruturadas direto.'},
+
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Axios) Em qual propriedade da resposta ficam os dados devolvidos pela API?',
+ opcoes:['`resposta.body`','`resposta.json`','`resposta.data`','`resposta.result`'],
+ correta:2,
+ explicacao:'Gabarito oficial: c. O objeto de resposta também traz `status`, `headers` e `config`; o conteúdo útil está em `.data`, já convertido de JSON.'},
+
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Tailwind CSS) Quanto vale `p-4` na escala padrão do Tailwind?',
+ opcoes:['4px','8px','16px','40px'],
+ correta:2,
+ explicacao:'Gabarito oficial: c. A escala é 1 = 0,25rem = 4px, então `p-4` = 4 × 4px = 16px. Pela mesma conta: `p-2` = 8px, `p-6` = 24px, `p-8` = 32px.'},
+
+{tema:'oficial',tipo:'mc',
+ pergunta:'(Responsividade) Um elemento com `hidden md:block`:',
+ opcoes:['Aparece só no celular','Fica escondido no celular e aparece de 768px para cima','Nunca aparece','Aparece só em telas de exatamente 768px'],
+ correta:1,
+ explicacao:'Gabarito oficial: b. `hidden` é a base (celular) e `md:block` sobrescreve a partir de 768px. O par inverso, `md:hidden`, é o que se usa no botão de menu hambúrguer.'},
+
+{tema:'oficial',tipo:'aberta',
+ pergunta:'(13) Para que servem o Vue Router e o Pinia em um mesmo projeto?',
+ gabarito:'Resposta do guia: o Vue Router decide qual página aparece conforme a URL; o Pinia guarda dados que várias páginas usam, como o usuário logado. Eles se complementam: a guarda de rota pode consultar a store de autenticação para decidir se libera ou bloqueia uma página. — No nosso projeto é literalmente isso: o `beforeEach` do `router/index.js` chama `useAuthStore()` e, se `meta.privado` for verdadeiro e não houver token, redireciona para `/login`.'},
+
+{tema:'oficial',tipo:'aberta',
+ pergunta:'(14) Qual a diferença entre `ref()` e `computed()` no Vue 3? Dê um exemplo de cada.',
+ gabarito:'Resposta do guia: `ref()` guarda um valor que pode ser alterado diretamente (ex.: a quantidade digitada pelo usuário). `computed()` é calculado a partir de outros dados e se atualiza sozinho quando eles mudam (ex.: total = quantidade × preço). O computed fica em cache e não deve ser alterado manualmente. — Regra de bolso para a prova: se o valor pode ser CALCULADO a partir de outro, ele é computed; guardá-lo em um ref cria duas fontes da verdade e o clássico bug do total errado.'},
+
+{tema:'oficial',tipo:'aberta',
+ pergunta:'(15) Por que é importante tratar os estados de carregamento e de erro ao buscar dados com Axios?',
+ gabarito:'Resposta do guia: porque a requisição leva tempo e pode falhar. Sem tratamento, o usuário vê uma tela vazia sem saber se os dados estão chegando ou se houve problema. Com `try/catch/finally` mostramos "Carregando...", uma mensagem de erro clara (com opção de tentar de novo) ou uma mensagem de lista vazia. — São QUATRO estados na prova: carregando, erro, vazio e sucesso. O `finally` é o detalhe que diferencia a resposta boa: é ele que desliga o "carregando" tanto no sucesso quanto na falha.'},
+
+{tema:'oficial',tipo:'aberta',
+ pergunta:'(16) Explique o que significa "mobile first" e como isso aparece nas classes do Tailwind.',
+ gabarito:'Resposta do guia: é projetar primeiro para a tela pequena e depois ampliar para telas maiores. No Tailwind, as classes sem prefixo valem para todas as telas (a base do celular) e os prefixos `sm:`, `md:`, `lg:` e `xl:` acrescentam ajustes a partir daquela largura, por exemplo `grid-cols-1 md:grid-cols-2 lg:grid-cols-4`. — Acrescente a armadilha que ela mesma lista nos "erros comuns": `md:` NÃO significa "somente tablet", significa "de 768px para cima".'},
+
+/* ---------------------------------- VUE 3 ---------------------------------- */
+{tema:'vue',tipo:'mc',
+ pergunta:'Na arquitetura da aplicação, qual é o papel do Vue 3?',
+ opcoes:[
+  'Compilar e empacotar o projeto para publicação',
+  'Construir a interface em componentes reativos, que se redesenham quando os dados mudam',
+  'Guardar o estado compartilhado entre as telas',
+  'Fazer as requisições HTTP para a API'],
+ correta:1,
+ explicacao:'Vue é o framework da camada de interface: componentes + renderização declarativa + reatividade. Empacotar é o Vite, estado global é o Pinia, HTTP é o Axios.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Um arquivo `.vue` (Single File Component) organiza o componente em quais três blocos?',
+ opcoes:[
+  '`<html>`, `<css>`, `<js>`',
+  '`<template>`, `<script>`, `<style>`',
+  '`<view>`, `<model>`, `<controller>`',
+  '`<state>`, `<render>`, `<theme>`'],
+ correta:1,
+ explicacao:'`<template>` é a marcação, `<script>` a lógica e `<style>` o estilo daquele componente — HTML, JS e CSS de uma mesma peça ficam no mesmo arquivo, o que é a ideia central do SFC.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'O que significa dizer que o Vue é "reativo"?',
+ opcoes:[
+  'Ele reage a cliques do usuário através de addEventListener',
+  'Quando o dado muda, o Vue atualiza sozinho as partes da tela que dependem daquele dado',
+  'Ele recarrega a página inteira a cada mudança de estado',
+  'Ele reage a erros de rede tentando a requisição novamente'],
+ correta:1,
+ explicacao:'Reatividade = ligação automática dado → tela. Você altera o estado e não escreve nenhuma manipulação manual de DOM (`innerHTML`, `appendChild`); o Vue recalcula o que depende dele e repinta só aquilo.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Qual é a diferença prática entre `v-if` e `v-show`?',
+ opcoes:[
+  'Nenhuma, são sinônimos',
+  '`v-if` remove/recria o elemento no DOM; `v-show` mantém no DOM e só alterna `display:none`',
+  '`v-if` funciona em listas e `v-show` só em formulários',
+  '`v-show` é mais seguro porque valida o dado antes de exibir'],
+ correta:1,
+ explicacao:'Por isso `v-if` é melhor para algo que raramente aparece (um modal, um bloco de erro) e `v-show` para algo que alterna muito (uma aba), já que alternar `display` é mais barato que destruir e recriar o componente.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Por que `v-for` precisa de um `:key` único?',
+ opcoes:[
+  'Para ordenar a lista alfabeticamente',
+  'Para o Vue identificar cada item e reaproveitar/reposicionar o elemento certo quando a lista muda',
+  'Porque sem ele o `v-for` não executa',
+  'Para numerar as linhas na tela'],
+ correta:1,
+ explicacao:'A `:key` é a identidade do item. Sem ela o Vue casa os elementos por posição, e ao inserir/remover no meio da lista o estado interno (um input digitado, um checkbox marcado) "escorrega" para a linha errada.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Qual a diferença entre uma `computed` e um método comum chamado no template?',
+ opcoes:[
+  'A `computed` guarda o resultado em cache e só recalcula quando uma dependência muda; o método roda a cada re-render',
+  'O método é reativo e a `computed` não',
+  '`computed` só serve para números',
+  'Não há diferença, só estilo de escrita'],
+ correta:0,
+ explicacao:'Cache por dependência. Um `totalCarrinho` como computed recalcula só quando os itens mudam; como método, seria recalculado em todo re-render, mesmo que nada relacionado tenha mudado.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Como um componente filho envia informação de volta ao componente pai?',
+ opcoes:[
+  'Alterando diretamente a variável do pai',
+  'Emitindo um evento (`emit`), que o pai escuta com `@nome-do-evento`',
+  'Por meio de uma `prop` de escrita',
+  'Gravando no localStorage para o pai ler'],
+ correta:1,
+ explicacao:'O fluxo é "props para baixo, eventos para cima": o pai passa dados por `props` (somente leitura no filho) e o filho avisa o pai por `emit`. Isso mantém uma única fonte da verdade para cada dado.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Para que serve o `v-model` em um campo de formulário?',
+ opcoes:[
+  'Validar o campo antes do envio',
+  'Criar ligação de mão dupla: o input exibe o dado e, ao digitar, atualiza o dado',
+  'Definir o modelo de dados enviado à API',
+  'Formatar a máscara do campo'],
+ correta:1,
+ explicacao:'`v-model` é açúcar sintático de `:value` + `@input`. Na tela de Login do projeto, é ele que mantém email/senha sincronizados entre o input e o estado do componente.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Em qual momento do ciclo de vida normalmente se busca dados da API para preencher uma tela?',
+ opcoes:[
+  'Antes do componente existir, para a tela já nascer pronta',
+  'No `onMounted` / `mounted`, logo após o componente ser montado no DOM',
+  'No `beforeUnmount`, ao sair da tela',
+  'Dentro do próprio `<template>`'],
+ correta:1,
+ explicacao:'No `onMounted` o componente já está na tela, então você pode exibir o estado de "carregando" imediatamente e preencher quando a resposta chegar. Buscar antes disso não teria onde renderizar o resultado.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Qual a diferença entre `ref()` e `reactive()` na Composition API?',
+ opcoes:[
+  '`ref()` serve para qualquer valor (inclusive primitivos) e é acessado via `.value`; `reactive()` só funciona com objetos/arrays',
+  '`ref()` é só para números e `reactive()` só para strings',
+  '`reactive()` não é reativo, apenas clona o objeto',
+  'São idênticos, `ref` é a versão antiga'],
+ correta:0,
+ explicacao:'Um primitivo não pode ser "proxyficado", então `ref` embrulha o valor em um objeto com `.value`. `reactive` devolve um Proxy do objeto e por isso não aceita primitivo nem sobrevive a desestruturação.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'O que é um componente, e por que a aplicação é dividida neles?',
+ opcoes:[
+  'Uma pasta do projeto, para organizar arquivos por tipo',
+  'Um pedaço de interface reutilizável e independente (marcação + lógica + estilo), que se compõe com outros para formar a tela',
+  'Uma função que chama a API',
+  'Um arquivo de configuração do Vite'],
+ correta:1,
+ explicacao:'Componente é a unidade de reuso e de isolamento: um card de KPI escrito uma vez aparece quatro vezes no Dashboard, e um bug nele se conserta em um só lugar.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Quando usar `watch` em vez de `computed`?',
+ opcoes:[
+  'Quando preciso derivar um novo valor a partir do estado',
+  'Quando preciso executar um efeito colateral em resposta à mudança (chamar a API, iniciar um polling, gravar no localStorage)',
+  '`watch` é a versão performática de `computed`',
+  'Sempre, porque `computed` não é reativo'],
+ correta:1,
+ explicacao:'`computed` responde "qual é o valor?"; `watch` responde "o que fazer quando isso mudar?". Trocar o lote selecionado no Dashboard e disparar uma nova busca é caso de `watch`.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'No projeto, o `vue-router` com `createWebHistory()` e `beforeEach` serve para:',
+ opcoes:[
+  'Guardar o histórico de uploads no banco',
+  'Trocar de tela sem recarregar a página (SPA) e bloquear rotas privadas de quem não está logado',
+  'Fazer cache das respostas da API',
+  'Gerar uma página HTML para cada rota no build'],
+ correta:1,
+ explicacao:'É uma SPA: o router troca o componente exibido e atualiza a URL sem request de página. O `beforeEach` lê `meta.privado` / `meta.admin` e redireciona para `/login` ou `/` quando falta token ou perfil.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Para que serve um `<slot>` em um componente?',
+ opcoes:[
+  'Reservar um espaço no componente para o pai injetar conteúdo próprio',
+  'Declarar uma variável global',
+  'Definir o tempo de espera de uma requisição',
+  'Criar uma rota filha'],
+ correta:0,
+ explicacao:'Slot é o "buraco" do componente. Um `<Card>` define borda, sombra e padding e deixa o `<slot>` para o pai decidir o conteúdo — reuso de casca sem duplicar estilo.'},
+
+{tema:'vue',tipo:'aberta',
+ pergunta:'Explique, com suas palavras, o que é renderização declarativa e por que ela substitui a manipulação manual do DOM.',
+ gabarito:'Declarativa = você descreve no template COMO a tela deve ser em função do estado ("mostre esta lista de produtos", "exiba este erro se houver erro"), e não os PASSOS para alterá-la. O Vue observa o estado e, quando ele muda, recalcula e aplica só as diferenças no DOM real. Isso elimina código imperativo do tipo `document.querySelector(...).innerHTML = ...`, que é onde nasce a maior parte dos bugs de tela dessincronizada do dado: com uma única fonte da verdade (o estado), tela e dado não podem divergir.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Qual o efeito de usar `<style scoped>` em um componente?',
+ opcoes:[
+  'O CSS passa a valer apenas para aquele componente, sem afetar o resto da página',
+  'O CSS é aplicado a toda a aplicação',
+  'O CSS é carregado só em produção',
+  'O CSS é convertido em classes do Tailwind'],
+ correta:0,
+ explicacao:'`scoped` isola o estilo: o Vue adiciona um atributo único aos elementos do componente e prefixa os seletores. Sem ele, um `h3 { color: red }` dentro de um card pintaria todos os `h3` do sistema.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Por que não se deve colocar `v-if` e `v-for` no mesmo elemento?',
+ opcoes:[
+  'Porque é proibido pelo ESLint, mas funciona',
+  'Porque a precedência entre eles gera comportamento confuso/erro — o correto é envolver com um `<template v-for>` por fora e deixar o `v-if` dentro',
+  'Porque `v-if` não funciona em listas',
+  'Porque dobra o consumo de memória'],
+ correta:1,
+ explicacao:'É um dos "erros comuns" listados no guia da professora. Separe as responsabilidades: `<template v-for>` repete, e o `v-if` dentro dele decide item a item.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'O que `:disabled="carregando"` faz, e de que diretiva `:` é atalho?',
+ opcoes:[
+  'É atalho de `v-bind`: liga o atributo HTML a um dado reativo, desabilitando o botão enquanto `carregando` for verdadeiro',
+  'É atalho de `v-model`, criando ligação de mão dupla',
+  'É atalho de `v-on`, escutando um evento',
+  'É CSS inline'],
+ correta:0,
+ explicacao:'`:atributo` é `v-bind:atributo`. Serve para qualquer atributo: `:src="produto.imagem"`, `:class="{ ativo: selecionado }"`, `:titulo="i.titulo"` ao passar props.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Para que serve o `.prevent` em `@submit.prevent="salvar"`?',
+ opcoes:[
+  'Impede o comportamento padrão do navegador (recarregar a página ao enviar o formulário)',
+  'Impede o usuário de enviar duas vezes',
+  'Valida os campos antes de enviar',
+  'Previne erros de rede'],
+ correta:0,
+ explicacao:'É um modificador de evento, equivalente a `event.preventDefault()`. Sem ele o `<form>` recarrega a página e a SPA perde todo o estado. Outros úteis: `.stop`, `.once`, `@keyup.enter`.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'O componente filho recebe `titulo` por props e tenta fazer `props.titulo = \'outro\'`. Qual o problema?',
+ opcoes:[
+  'Nenhum, props são editáveis',
+  'Props são somente leitura: o filho deve emitir um evento e deixar o PAI alterar o dado, mantendo uma única fonte da verdade',
+  'Só funciona se declarar `defineProps` com tipo `String`',
+  'Funciona, mas fica lento'],
+ correta:1,
+ explicacao:'Fluxo unidirecional. Se o filho pudesse reescrever a prop, o pai e o filho discordariam sobre o valor e ninguém saberia quem mudou o quê. O caminho é `defineEmits` + `emit(\'atualizar\', valor)`.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Para que serve o `onUnmounted()`?',
+ opcoes:[
+  'Rodar código quando o componente sai da tela — ideal para limpar timers (`clearInterval`) e listeners',
+  'Rodar antes do componente aparecer',
+  'Desinstalar um plugin do Vue',
+  'Cancelar a navegação de rota'],
+ correta:0,
+ explicacao:'Par do `onMounted`. No Dashboard, que faz polling de 5s enquanto o lote está processando, esquecer o `onUnmounted` deixa o `setInterval` rodando para sempre depois de sair da tela — vazamento clássico.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Na estrutura recomendada de um projeto Vue, qual a diferença entre `src/components/` e `src/views/`?',
+ opcoes:[
+  '`components/` guarda peças reutilizáveis (botões, cards) e `views/` guarda as páginas ligadas às rotas',
+  '`views/` é só para arquivos HTML',
+  '`components/` é gerado pelo Vite automaticamente',
+  'São a mesma coisa, só muda o nome'],
+ correta:0,
+ explicacao:'Convenção, não regra técnica: uma *view* é um componente que representa uma tela inteira e aparece no `router/index.js`; um *component* é um pedaço reusável que as views compõem.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'Um valor criado com `ref()` aparece na tela como "[object Object]" ou simplesmente não muda. Qual a causa mais provável?',
+ opcoes:[
+  'Falta instalar o Pinia',
+  'Esqueceram o `.value` ao ler/alterar o ref dentro do `<script>`',
+  'O componente não foi registrado',
+  'Falta `:key` no `v-for`'],
+ correta:1,
+ explicacao:'Primeiro "erro comum" do guia. No `<script>` é sempre `.value`; no `<template>` o Vue desembrulha automaticamente — é essa assimetria que confunde.'},
+
+{tema:'vue',tipo:'mc',
+ pergunta:'O que significa dizer que o Vue é um framework "progressivo"?',
+ opcoes:[
+  'Que ele carrega a página em etapas',
+  'Que dá para adotá-lo aos poucos: de um pedaço interativo em uma página existente até uma SPA completa',
+  'Que ele é atualizado todo mês',
+  'Que ele só funciona em navegadores modernos'],
+ correta:1,
+ explicacao:'Adoção incremental: o mesmo Vue serve para animar um formulário de uma página legada e para sustentar uma aplicação inteira com router, store e build.'},
+
+/* ------------------------------- VUE ROUTER ------------------------------- */
+{tema:'router',tipo:'mc',
+ pergunta:'Qual é o papel do Vue Router, e o que significa SPA?',
+ opcoes:[
+  'Associa cada URL a um componente e troca o conteúdo sem recarregar o navegador — Single Page Application',
+  'Gera uma página HTML por rota no servidor',
+  'Cuida das requisições à API',
+  'Guarda o estado de navegação no banco de dados'],
+ correta:0,
+ explicacao:'Numa SPA o HTML é carregado uma única vez; depois só o conteúdo da área de rotas muda. Daí a navegação ser instantânea e o estado (store) sobreviver entre telas.'},
+
+{tema:'router',tipo:'mc',
+ pergunta:'Qual a diferença entre `<RouterLink to="/sobre">` e `<a href="/sobre">`?',
+ opcoes:[
+  'Nenhuma, o RouterLink só gera um `<a>`',
+  'O `<a href>` recarrega a página inteira (perdendo o estado da aplicação); o `<RouterLink>` navega pelo router, sem recarregar',
+  'O `<a href>` não funciona em projetos Vue',
+  'O RouterLink só funciona em rotas privadas'],
+ correta:1,
+ explicacao:'É um dos "erros comuns" do guia. O RouterLink até renderiza um `<a>`, mas intercepta o clique — e ganha a classe `router-link-active` quando a rota está ativa, útil para destacar o item do menu.'},
+
+{tema:'router',tipo:'mc',
+ pergunta:'As rotas estão configuradas, a URL muda ao clicar, mas nenhuma página aparece. Qual a causa mais provável?',
+ opcoes:[
+  'Falta o `<RouterView />` no `App.vue`',
+  'Falta instalar o Pinia',
+  'Falta `:key` nas rotas',
+  'O `createWebHistory` está errado'],
+ correta:0,
+ explicacao:'Sem `<RouterView />` não existe lugar para o componente da rota ser renderizado. Ele normalmente fica no `App.vue`, abaixo do menu fixo.'},
+
+{tema:'router',tipo:'mc',
+ pergunta:'Qual a diferença entre `useRoute()` e `useRouter()`?',
+ opcoes:[
+  '`useRoute()` dá as informações da rota ATUAL (`params`, `query`, `meta`); `useRouter()` dá o objeto que NAVEGA (`push`, `replace`, `back`)',
+  'São sinônimos',
+  '`useRoute()` só funciona no `main.js`',
+  '`useRouter()` lê os parâmetros e `useRoute()` navega'],
+ correta:0,
+ explicacao:'Mnemônico: routE = Estado atual; routER = quem faz a ação. Confundir os dois está na lista de erros comuns da professora.'},
+
+{tema:'router',tipo:'mc',
+ pergunta:'Em `/produtos/7?pagina=2`, onde o router guarda o `7` e onde guarda o `2`?',
+ opcoes:[
+  '`7` em `route.params.id` e `2` em `route.query.pagina`',
+  'Ambos em `route.params`',
+  '`7` em `route.query` e `2` em `route.params`',
+  'Ambos em `route.meta`'],
+ correta:0,
+ explicacao:'`params` = pedaços do caminho declarados na rota (`/produtos/:id`); `query` = pares depois do `?`. E atenção: ambos chegam como TEXTO — use `Number(id)` para comparar com número.'},
+
+{tema:'router',tipo:'mc',
+ pergunta:'O que `component: () => import(\'../views/Relatorios.vue\')` faz, em vez do `import` no topo do arquivo?',
+ opcoes:[
+  'Lazy loading: a página só é baixada quando o usuário acessa aquela rota, deixando o carregamento inicial mais leve',
+  'Importa o componente duas vezes',
+  'Deixa a rota privada',
+  'Impede o cache do navegador'],
+ correta:0,
+ explicacao:'O Vite quebra esse import dinâmico em um arquivo JS separado (code splitting). Em um sistema com dezenas de telas, isso é a diferença entre baixar o app inteiro no login e baixar só a tela de login.'},
+
+{tema:'router',tipo:'mc',
+ pergunta:'Para que serve a rota `{ path: \'/:pathMatch(.*)*\', component: NaoEncontrado }`?',
+ opcoes:[
+  'Capturar qualquer URL inexistente e exibir a página 404',
+  'Redirecionar a raiz do site',
+  'Definir a rota inicial',
+  'Validar os parâmetros das rotas'],
+ correta:0,
+ explicacao:'É o catch-all. Precisa ser a ÚLTIMA rota do array: declarada antes, ela engole todas as outras, porque casa com qualquer caminho.'},
+
+{tema:'router',tipo:'mc',
+ pergunta:'Como se protege a rota `/dashboard` para que só usuários logados acessem?',
+ opcoes:[
+  'Marcando a rota com `meta: { requerLogin: true }` e, em `router.beforeEach((to) => ...)`, retornando `\'/login\'` quando não houver token',
+  'Esconder o link do menu com `v-if`',
+  'Colocando a verificação dentro do `<template>` da página',
+  'Usando `createWebHashHistory()`'],
+ correta:0,
+ explicacao:'Guarda de navegação: roda ANTES de cada troca de rota. Retornar `true` libera, retornar um caminho redireciona. Esconder o link só esconde — digitar a URL na mão continuaria entrando.'},
+
+{tema:'router',tipo:'mc',
+ pergunta:'Qual a diferença entre `createWebHistory()` e `createWebHashHistory()`?',
+ opcoes:[
+  '`createWebHistory()` gera URLs limpas (`/sobre`), mas exige que o servidor redirecione tudo para o `index.html`; `createWebHashHistory()` usa `#` (`/#/sobre`) e funciona em qualquer hospedagem sem configuração',
+  'A primeira é para desenvolvimento e a segunda para produção',
+  'A segunda não permite guarda de rota',
+  'São idênticas, muda só o nome'],
+ correta:0,
+ explicacao:'Isso explica o erro de dar F5 em `/dashboard` no deploy e levar 404: o servidor procurou um arquivo nesse caminho. A correção é o rewrite para `index.html` (no projeto, o `vercel.json`).'},
+
+{tema:'router',tipo:'mc',
+ pergunta:'Para que servem rotas nomeadas (`name: \'produto\'`)?',
+ opcoes:[
+  'Permitir navegar sem escrever a URL: `:to="{ name: \'produto\', params: { id: 5 } }"` — se o caminho mudar, os links continuam funcionando',
+  'Dar um título à aba do navegador',
+  'Tornar a rota privada',
+  'Nomear o componente'],
+ correta:0,
+ explicacao:'Indireção útil: trocar `/produtos/:id` por `/clientes/:id` no futuro exige mexer em um lugar só, em vez de caçar strings de URL espalhadas pelos templates.'},
+
+{tema:'router',tipo:'mc',
+ pergunta:'O que são rotas aninhadas (`children`)?',
+ opcoes:[
+  'Sub-páginas dentro de uma página (ex.: `/dashboard/vendas` e `/dashboard/clientes`), exibidas em um `<RouterView />` interno',
+  'Rotas que só funcionam após o login',
+  'Rotas duplicadas para compatibilidade',
+  'Rotas criadas dinamicamente pela API'],
+ correta:0,
+ explicacao:'O layout pai (menu lateral, cabeçalho) é renderizado uma vez e só o miolo troca — é como se monta um painel com várias abas sem repetir a casca.'},
+
+{tema:'router',tipo:'mc',
+ pergunta:'Qual a diferença entre `router.push(\'/login\')` e `router.replace(\'/login\')`?',
+ opcoes:[
+  '`push` adiciona ao histórico (o botão "voltar" retorna à tela anterior); `replace` substitui a entrada atual, impedindo voltar',
+  '`push` é assíncrono e `replace` é síncrono',
+  '`replace` recarrega a página',
+  'Não há diferença'],
+ correta:0,
+ explicacao:'`replace` é o certo após logout ou login: você não quer que o "voltar" leve o usuário de volta a uma tela que ele não deveria mais ver.'},
+
+{tema:'router',tipo:'aberta',
+ pergunta:'Explique como o Vue Router e o Pinia trabalham juntos para proteger uma área restrita do sistema.',
+ gabarito:'O router define quais URLs existem e marca as restritas com `meta: { privado: true }` (ou `requerLogin`). O Pinia mantém o estado de autenticação — token e usuário — em uma store única, acessível de qualquer lugar. No `router.beforeEach((to) => ...)`, antes de cada navegação, a guarda instancia a store (`const auth = useAuthStore()`) e consulta esse estado: se a rota pedir login e `auth.token` for nulo, retorna `\'/login\'`, redirecionando; se a rota pedir perfil ADMIN e `auth.usuario?.perfil` não for ADMIN, redireciona para a home; caso contrário não retorna nada e a navegação segue. É a divisão de papéis: o router sabe O QUE é protegido, a store sabe QUEM é o usuário. Dois detalhes importantes: a proteção real é do back-end (a guarda só melhora a experiência — qualquer um pode editar o JavaScript do navegador), e como o estado da store vive em memória, o token é persistido no `localStorage` para o usuário não ser jogado no login a cada F5.'},
+
+/* ---------------------------------- VITE ---------------------------------- */
+{tema:'vite',tipo:'mc',
+ pergunta:'Qual é o papel do Vite na aplicação?',
+ opcoes:[
+  'É um framework de componentes, alternativa ao Vue',
+  'É a ferramenta de build: cria o projeto, roda o servidor de desenvolvimento e empacota a aplicação para publicação',
+  'É o cliente HTTP que conversa com a API',
+  'É o gerenciador de estado global'],
+ correta:1,
+ explicacao:'Vite é ferramenta, não framework: scaffolding (`npm create vite`), dev server com HMR e build de produção. Ele não aparece no código da aplicação — aparece no `package.json` e no `vite.config.js`.'},
+
+{tema:'vite',tipo:'mc',
+ pergunta:'No `package.json` do projeto há três scripts. O que cada um faz?',
+ opcoes:[
+  '`dev` publica o site, `build` roda local, `preview` gera o PDF',
+  '`dev` sobe o servidor de desenvolvimento com hot reload; `build` gera a versão otimizada em `dist/`; `preview` serve localmente o que foi gerado pelo build',
+  'Os três fazem a mesma coisa com nomes diferentes',
+  '`dev` instala dependências, `build` compila o CSS, `preview` abre o navegador'],
+ correta:1,
+ explicacao:'`preview` é o passo que as pessoas esquecem: ele serve o `dist/` já construído, servindo para conferir se o que vai pro ar funciona — vários erros (caminho de asset, variável de ambiente ausente) só aparecem aí.'},
+
+{tema:'vite',tipo:'mc',
+ pergunta:'Por que o navegador não consegue abrir um arquivo `.vue` diretamente?',
+ opcoes:[
+  'Porque `.vue` é um formato binário',
+  'Porque o navegador só entende HTML, CSS e JavaScript: o `.vue` precisa ser compilado antes, e é o `@vitejs/plugin-vue` que faz isso',
+  'Porque falta permissão de CORS',
+  'Porque o Vue roda no servidor'],
+ correta:1,
+ explicacao:'O SFC é um formato de autor, não de execução. O plugin do Vue transforma `<template>` em função de render e extrai `<script>`/`<style>` — é exatamente por isso que o `vite.config.js` precisa declarar `plugins: [vue()]`.'},
+
+{tema:'vite',tipo:'mc',
+ pergunta:'Por que o servidor de desenvolvimento do Vite sobe quase instantaneamente, mesmo em projeto grande?',
+ opcoes:[
+  'Porque ele empacota tudo antes, em paralelo',
+  'Porque ele serve os arquivos como módulos ES nativos e só transforma o arquivo que o navegador pedir, sob demanda',
+  'Porque ignora o CSS em desenvolvimento',
+  'Porque usa cache do navegador em vez de ler o disco'],
+ correta:1,
+ explicacao:'Bundlers clássicos precisavam empacotar a aplicação inteira para servir a primeira página. O Vite delega a resolução de módulos ao navegador (ESM) e transforma sob demanda; por isso o tempo de subida quase não cresce com o tamanho do projeto.'},
+
+{tema:'vite',tipo:'mc',
+ pergunta:'O que é HMR (Hot Module Replacement)?',
+ opcoes:[
+  'Recarregar a página inteira ao salvar o arquivo',
+  'Trocar em memória apenas o módulo alterado, preservando o estado atual da aplicação na tela',
+  'Reiniciar o servidor de desenvolvimento automaticamente',
+  'Minificar o código enquanto você digita'],
+ correta:1,
+ explicacao:'A diferença prática: com HMR você ajusta o estilo de um passo do formulário sem perder o que já havia digitado nem voltar à tela inicial. Full reload zeraria o estado.'},
+
+{tema:'vite',tipo:'mc',
+ pergunta:'O que o comando `npm run build` produz, e o que ele faz com o código?',
+ opcoes:[
+  'Uma pasta `dist/` com HTML/CSS/JS minificados, com hash no nome dos arquivos e prontos para hospedar',
+  'Um executável `.exe` da aplicação',
+  'Uma imagem Docker',
+  'Uma cópia do `src/` com os comentários removidos'],
+ correta:0,
+ explicacao:'Build = transpilar, minificar, remover código não usado (tree-shaking) e versionar os assets por hash (cache busting). O que vai para a Vercel/Render é o `dist/`, não o `src/`.'},
+
+{tema:'vite',tipo:'mc',
+ pergunta:'No projeto, a URL da API é lida como `import.meta.env.VITE_API_URL`. Por que o prefixo `VITE_` é obrigatório?',
+ opcoes:[
+  'É só uma convenção de nomes, sem efeito',
+  'Porque o Vite só expõe ao código do navegador as variáveis com esse prefixo — as demais ficam no servidor para não vazar segredos no bundle',
+  'Porque o Vue exige esse prefixo',
+  'Porque variáveis sem prefixo não podem ser lidas pelo Node'],
+ correta:1,
+ explicacao:'É uma barreira de segurança deliberada: o bundle é público, então uma senha de banco em `.env` não pode acabar nele por acidente. Só o que é explicitamente `VITE_*` atravessa.'},
+
+{tema:'vite',tipo:'mc',
+ pergunta:'Uma variável `VITE_API_URL` é injetada em que momento?',
+ opcoes:[
+  'A cada requisição, lida do servidor em tempo de execução',
+  'No momento do build: o valor é substituído no código gerado, então mudá-la exige rebuild/redeploy',
+  'Quando o usuário faz login',
+  'Ela é lida do `localStorage` do navegador'],
+ correta:1,
+ explicacao:'Esse é um dos erros de deploy mais comuns: cadastrar a variável no painel da hospedagem DEPOIS do build e achar que pegou. O valor antigo (ou o `localhost` do fallback) já está escrito dentro do JS publicado.'},
+
+{tema:'vite',tipo:'mc',
+ pergunta:'No `vite.config.js` do projeto estão declarados `vue()` e `tailwindcss()`. O que são?',
+ opcoes:[
+  'Dependências de produção importadas pela aplicação',
+  'Plugins que ensinam o Vite a processar tipos de arquivo que ele não entende nativamente: compilar SFCs `.vue` e gerar o CSS do Tailwind',
+  'Testes automatizados',
+  'Rotas da aplicação'],
+ correta:1,
+ explicacao:'O núcleo do Vite lida com JS/CSS/assets. Todo o resto entra por plugin — é o ponto de extensão da ferramenta.'},
+
+{tema:'vite',tipo:'mc',
+ pergunta:'Em um projeto Vite, qual é o ponto de entrada da aplicação?',
+ opcoes:[
+  '`src/App.vue`, que o Vite procura por convenção',
+  'O `index.html` na raiz, que carrega `/src/main.js` via `<script type="module">`',
+  '`vite.config.js`',
+  '`package.json`'],
+ correta:1,
+ explicacao:'No Vite o `index.html` é código-fonte de primeira classe, não um template gerado: ele é o grafo de entrada. Dali o Vite segue para `main.js`, que monta o app com `createApp(App).use(pinia).use(router).mount(\'#app\')`.'},
+
+{tema:'vite',tipo:'aberta',
+ pergunta:'Um colega diz: "não preciso de Vite, basta abrir o index.html no navegador". O que está errado nesse raciocínio?',
+ gabarito:'Três coisas. (1) Os arquivos `.vue` não são executáveis pelo navegador — precisam ser compilados em JavaScript, e isso quem faz é o plugin do Vue dentro do Vite. (2) Os `import` de dependências instaladas (`vue`, `axios`, `pinia`) apontam para `node_modules`, que o navegador não sabe resolver; o Vite reescreve esses caminhos. (3) O CSS do Tailwind é gerado por ferramenta lendo as classes usadas no código; sem o passo de build não existe folha de estilo nenhuma. Abrir o `index.html` direto (`file://`) resulta em tela branca e erros de módulo no console. Em produção o que se publica é o `dist/` do `npm run build`, que aí sim é HTML/CSS/JS puro.'},
+
+/* ---------------------------------- PINIA ---------------------------------- */
+{tema:'pinia',tipo:'mc',
+ pergunta:'Qual problema o Pinia resolve?',
+ opcoes:[
+  'Deixar as requisições HTTP mais rápidas',
+  'Manter estado compartilhado (usuário logado, carrinho, produtos) em um lugar único, acessível por qualquer componente, sem passar props por toda a árvore',
+  'Compilar os componentes',
+  'Validar formulários'],
+ correta:1,
+ explicacao:'É a resposta ao "prop drilling": sem store, o carrinho precisaria descer por props do App até o header, a listagem e o checkout, e cada evento subir de volta por emits. Com store, cada componente consome direto.'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'Quais são as três partes de uma store do Pinia e o que cada uma faz?',
+ opcoes:[
+  '`state` (os dados), `getters` (valores derivados dos dados) e `actions` (funções que alteram o estado, podendo ser assíncronas)',
+  '`model`, `view` e `controller`',
+  '`props`, `emits` e `slots`',
+  '`data`, `methods` e `computed`, exatamente como num componente'],
+ correta:0,
+ explicacao:'Analogia direta com componente: `state` ≈ `data`, `getters` ≈ `computed` (cacheados, sem efeito colateral), `actions` ≈ `methods` (onde mora o `await` da API).'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'Em uma loja, `itens` do carrinho ficaria no `state`. E `valorTotal`, que é a soma dos itens?',
+ opcoes:[
+  'Também no `state`, atualizado na mão a cada alteração',
+  'Em um `getter`, derivado de `itens` — assim nunca fica dessincronizado',
+  'Em uma `action`, chamada pelo componente',
+  'No componente, como variável local'],
+ correta:1,
+ explicacao:'Regra prática: se o valor pode ser CALCULADO a partir do estado, ele não é estado. Guardar o total no `state` cria duas fontes da verdade e o clássico bug do total errado depois de remover um item.'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'Em qual das três partes da store deve ficar a chamada da API com `await`?',
+ opcoes:['No `state`','Em um `getter`','Em uma `action`','No `<template>` do componente'],
+ correta:2,
+ explicacao:'`actions` podem ser `async`. Na store `auth` do projeto, a action `login` faz `await api.post(\'/api/auth/login\')` e depois grava `token` e `usuario` no state. Getter com efeito colateral ou `await` é erro de design.'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'O que o primeiro argumento de `defineStore(\'auth\', {...})` representa?',
+ opcoes:[
+  'O nome do arquivo da store',
+  'Um identificador único da store na aplicação, usado pelo Pinia para registrá-la e para as devtools',
+  'A rota que a store protege',
+  'A chave usada no localStorage'],
+ correta:1,
+ explicacao:'É o id da store. Repetir o mesmo id em duas stores diferentes faz uma sobrescrever a outra; por isso cada store do projeto tem o seu (`auth`, `validacaoPlanilha`, `ui`).'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'No `main.js` aparecem `createPinia()` e `app.use(pinia)`. Por que isso é necessário?',
+ opcoes:[
+  'Para criar a instância do Pinia e instalá-la na aplicação, permitindo que qualquer componente use as stores',
+  'Para criar uma store nova a cada componente',
+  'Para conectar o Pinia ao banco de dados',
+  'Apenas para habilitar as devtools'],
+ correta:0,
+ explicacao:'Sem instalar o plugin, chamar `useAuthStore()` lança erro de "no active Pinia". Uma instância, injetada na aplicação — é ela que garante que todos os componentes vejam a MESMA store.'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'Dois componentes diferentes chamam `useCarrinhoStore()`. O que cada um recebe?',
+ opcoes:[
+  'Uma cópia independente da store',
+  'A mesma instância compartilhada — alteração feita por um é vista imediatamente pelo outro',
+  'Um clone somente leitura',
+  'Uma nova store a cada chamada'],
+ correta:1,
+ explicacao:'Store é singleton, e isso é o ponto todo: adicionar um item na página do produto faz o contador no header subir na mesma hora, porque os dois leem o mesmo objeto reativo.'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'O usuário loga e dá F5 na página. O que acontece com o estado da store, e como o projeto resolve isso?',
+ opcoes:[
+  'O estado sobrevive, porque o Pinia é persistente por padrão',
+  'O estado é perdido (está em memória): a store `auth` por isso inicializa o state lendo `token` e `usuario` do `localStorage`',
+  'O estado vai para o banco de dados automaticamente',
+  'O Vue Router restaura o estado anterior'],
+ correta:1,
+ explicacao:'Recarregar a página recria toda a aplicação, e com ela a store vazia. Persistir é escolha sua: o projeto grava no `localStorage` no login e relê na criação do state (além do plugin `persistirSessao` registrado no `main.js`).'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'Quando NÃO vale a pena usar store, e sim estado local do componente?',
+ opcoes:[
+  'Nunca: todo estado deve ser global',
+  'Quando o dado só interessa àquele componente — texto digitado num filtro, se um accordion está aberto, etc.',
+  'Quando o dado vem da API',
+  'Quando o dado é um array'],
+ correta:1,
+ explicacao:'Store é para estado COMPARTILHADO. Jogar tudo na store cria acoplamento e estado que não se limpa ao sair da tela. Critério: mais de um componente (ou mais de uma rota) precisa disso?'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'No projeto, a store `validacaoPlanilha` guarda `linhas`, `erros` e `status`, e expõe `totalRegistrosValidos` como getter. Por que esse dado está em store e não no componente de upload?',
+ opcoes:[
+  'Porque arrays grandes não funcionam em componentes',
+  'Porque duas telas usam o mesmo resultado: a de upload e a de relatório de validação — se fosse estado local, navegar entre elas perderia a planilha processada',
+  'Porque só a store consegue ler arquivos',
+  'Por exigência do Vite'],
+ correta:1,
+ explicacao:'É o caso de uso canônico: estado que precisa atravessar a troca de rota. O componente processa o arquivo, a store retém o resultado e a tela de relatório lê os getters derivados sem reprocessar nada.'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'Comparado ao Vuex, o Pinia:',
+ opcoes:[
+  'É a biblioteca de estado recomendada hoje para Vue 3, mais simples: sem `mutations`, com suporte direto a TypeScript e devtools',
+  'É uma versão antiga, mantida por compatibilidade',
+  'Serve apenas para aplicações pequenas',
+  'É um fork não oficial'],
+ correta:0,
+ explicacao:'Pinia é o sucessor oficial. A simplificação principal foi eliminar a separação `mutations` vs `actions`: hoje a action altera o state direto.'},
+
+{tema:'pinia',tipo:'aberta',
+ pergunta:'Descreva como você modelaria a store do carrinho de uma loja: o que vai em state, o que vai em getters e o que vai em actions.',
+ gabarito:'state: `itens` (array de `{ produtoId, nome, preco, quantidade }`), e possivelmente `carregando` e `erro` se o carrinho for sincronizado com a API. getters: `quantidadeTotal` (soma das quantidades, usada no badge do header), `valorTotal` (soma de preço × quantidade), `estaVazio`. actions: `adicionarItem(produto)` — se o produto já existe, incrementa a quantidade em vez de duplicar a linha; `removerItem(produtoId)`; `alterarQuantidade(produtoId, qtd)` — removendo quando chega a zero; `limpar()` após finalizar a compra; e, se houver backend, `finalizarCompra()` como action assíncrona com `await` no Axios. O princípio: nada que seja calculável (total, contagem) fica no state, e toda alteração passa por uma action, de modo que a regra ("mesmo produto soma quantidade") exista em um único lugar em vez de repetida em cada tela.'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'Um componente faz `const { nome, logado } = useUsuarioStore()` e os valores param de atualizar na tela. Por quê, e como corrigir?',
+ opcoes:[
+  'Porque desestruturar a store quebra a reatividade — o correto é `const { nome, logado } = storeToRefs(store)`',
+  'Porque faltou `await` na desestruturação',
+  'Porque a store não foi registrada no router',
+  'Porque o componente precisa de `v-model`'],
+ correta:0,
+ explicacao:'A desestruturação copia o VALOR atual e perde a ligação com o objeto reativo. `storeToRefs` devolve refs ligadas ao state. Detalhe que cai em prova: ACTIONS podem ser desestruturadas direto (`const { entrar } = store`), porque funções não precisam de reatividade.'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'A aplicação quebra com o erro "getActivePinia() was called but there was no active Pinia". O que falta?',
+ opcoes:[
+  'Registrar o Pinia no `main.js` com `app.use(createPinia())` antes do `.mount()`',
+  'Instalar o vue-router',
+  'Exportar a store com `export default`',
+  'Chamar `storeToRefs`'],
+ correta:0,
+ explicacao:'A store só existe depois que o plugin está instalado na aplicação. A outra causa do mesmo erro: chamar `useNomeStore()` no escopo do módulo (fora de um componente/action), que roda antes do `main.js` terminar.'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'Qual a diferença entre *Options Store* e *Setup Store* no Pinia?',
+ opcoes:[
+  'São dois estilos equivalentes: Options usa um objeto com `state`/`getters`/`actions`; Setup usa uma função com `ref`, `computed` e funções, como o `<script setup>`',
+  'Setup Store não suporta getters',
+  'Options Store é do Vuex e não funciona no Pinia',
+  'Setup Store é só para TypeScript'],
+ correta:0,
+ explicacao:'Funcionam igual e se consomem igual no componente. No Setup Store, lembre-se de RETORNAR tudo o que deve ficar público — o que você não retorna fica privado.'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'No Setup Store, qual a correspondência com as três partes do Options Store?',
+ opcoes:[
+  '`ref()` ≈ state, `computed()` ≈ getters, funções comuns ≈ actions',
+  '`ref()` ≈ actions, `computed()` ≈ state, funções ≈ getters',
+  '`reactive()` ≈ getters e `watch()` ≈ actions',
+  'Não há correspondência'],
+ correta:0,
+ explicacao:'É a mesma ideia com a sintaxe da Composition API. Por isso o guia diz que os dois "funcionam igual": muda a escrita, não o conceito.'},
+
+{tema:'pinia',tipo:'mc',
+ pergunta:'No CTI Insights, uma store de filtros (período, região, vendedor) é compartilhada por todos os gráficos e tabelas do dashboard. Qual a vantagem?',
+ opcoes:[
+  'Trocar o filtro em um lugar atualiza todos os gráficos e tabelas de uma vez, porque todos leem o mesmo estado reativo',
+  'Os gráficos ficam mais rápidos de desenhar',
+  'O filtro passa a ser salvo no banco',
+  'Evita instalar o Axios'],
+ correta:0,
+ explicacao:'Sem store, cada gráfico teria sua própria cópia do filtro e eles poderiam mostrar períodos diferentes na mesma tela — o pior tipo de bug de dashboard, porque parece dado errado.'},
+
+/* ---------------------------------- AXIOS ---------------------------------- */
+{tema:'axios',tipo:'mc',
+ pergunta:'Qual é o papel do Axios na aplicação?',
+ opcoes:[
+  'Gerenciar o estado global',
+  'Fazer requisições HTTP para APIs externas e trazer os dados para a aplicação',
+  'Estilizar os componentes',
+  'Compilar os arquivos `.vue`'],
+ correta:1,
+ explicacao:'Axios é o cliente HTTP baseado em Promises: é a ponte entre o front-end e o back-end. Sem ele (ou `fetch`) a tela só mostraria dados fixos escritos no código.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'Quais vantagens o Axios tem sobre o `fetch` nativo?',
+ opcoes:[
+  'Converte JSON automaticamente, permite `baseURL` e headers padrão, tem interceptors e rejeita a Promise em status de erro (4xx/5xx)',
+  'É mais rápido porque usa WebSocket',
+  'Funciona sem internet',
+  'Dispensa async/await'],
+ correta:0,
+ explicacao:'A diferença que mais pega na prática: o `fetch` NÃO rejeita em 404/500 — você precisa checar `response.ok` na mão. O Axios cai direto no `catch`, o que torna o tratamento de erro bem mais difícil de esquecer.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'No projeto, `services/api.js` faz `axios.create({ baseURL: ... })` e os demais services importam essa instância. Qual a vantagem?',
+ opcoes:[
+  'Nenhuma, é só organização de pastas',
+  'Centraliza configuração (URL base, headers, token, tratamento de erro) em um ponto: trocar o endereço do backend mexe em um arquivo só',
+  'Faz o Axios funcionar sem instalar',
+  'Permite chamar a API sem internet'],
+ correta:1,
+ explicacao:'É o padrão de cliente único. Com `axios.get(\'http://localhost:8080/...\')` espalhado pelas telas, publicar o site viraria um "procure e substitua" em dezenas de arquivos — e um esquecido já quebra a aplicação em produção.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'O `api.js` registra `api.interceptors.request.use(...)` que adiciona `Authorization: Bearer <token>`. Para que serve um interceptor de request?',
+ opcoes:[
+  'Cancelar requisições lentas',
+  'Executar código antes de cada requisição sair, para alterá-la — aqui, anexar o token JWT automaticamente em todas as chamadas',
+  'Interceptar erros do servidor',
+  'Fazer cache das respostas'],
+ correta:1,
+ explicacao:'Sem interceptor, cada uma das dezenas de chamadas teria de montar o header na mão — e a que você esquecesse voltaria 401. Com ele a autenticação fica transversal e invisível para os services.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'Qual a forma correta de lidar com erro em uma chamada Axios?',
+ opcoes:[
+  'Ignorar: o Axios mostra o erro na tela sozinho',
+  'Envolver o `await` em `try/catch`, e no `catch` guardar uma mensagem de erro no estado para a tela exibir',
+  'Usar `if (resposta.erro)` após o await',
+  'Recarregar a página'],
+ correta:1,
+ explicacao:'Rede falha, backend dorme, token expira. O projeto ainda centraliza a leitura do envelope de erro em `extrairMensagemErro(erro, padrao)`, que lê `erro.response?.data?.erro` com texto de fallback.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'Onde fica o dado retornado por `const resposta = await api.get(\'/api/clientes\')`?',
+ opcoes:[
+  'Em `resposta`, que já é o array',
+  'Em `resposta.data` — o objeto de resposta também traz `status`, `headers`, etc.',
+  'Em `resposta.body`',
+  'Em `resposta.json()`'],
+ correta:1,
+ explicacao:'Daí o atalho muito usado no projeto: `const { data } = await api.post(...)`, que desestrutura só o corpo e descarta o resto.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'Os métodos `get`, `post`, `put` e `delete` do Axios correspondem a:',
+ opcoes:[
+  'Níveis de permissão do usuário',
+  'Verbos HTTP, que no CRUD significam ler, criar, atualizar e excluir',
+  'Formatos de resposta',
+  'Tipos de erro'],
+ correta:1,
+ explicacao:'`GET /api/clientes` lista, `POST /api/clientes` cria, `PUT/PATCH` atualiza, `DELETE` remove. O verbo é parte do contrato REST, não detalhe do Axios.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'Onde as chamadas Axios devem ficar, em uma aplicação organizada?',
+ opcoes:[
+  'Direto no `<template>` de cada tela',
+  'Isoladas em uma camada de services (ou dentro de actions do Pinia), que os componentes chamam',
+  'No `vite.config.js`',
+  'Em um getter da store'],
+ correta:1,
+ explicacao:'Separação de responsabilidades: o componente cuida da tela, o service/action cuida do protocolo. É o que permite mudar a rota de um endpoint sem abrir nenhum `.vue` — e é como o projeto está (`services/clientes.js`, `dashboard.js`, `uploads.js`).'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'A aplicação roda em `localhost:5173`, a API em `localhost:8080`, e o navegador acusa erro de CORS. Onde isso se resolve?',
+ opcoes:[
+  'No Axios, com uma configuração especial',
+  'No back-end, autorizando a origem do front — o navegador só aplica a política; o Axios não pode burlá-la',
+  'No Vue Router',
+  'Desativando o firewall'],
+ correta:1,
+ explicacao:'CORS é regra de segurança do navegador: só o servidor pode declarar quem tem permissão de chamá-lo (via `Access-Control-Allow-Origin`). No projeto isso é configuração do Spring (`SecurityConfig`). Em desenvolvimento, dá para contornar com o proxy do Vite.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'Quais estados uma tela que busca dados da API deveria tratar?',
+ opcoes:[
+  'Apenas "dados prontos"',
+  'Carregando, erro, vazio (a API respondeu sem registros) e dados prontos',
+  'Carregando e pronto, só',
+  'Online e offline'],
+ correta:1,
+ explicacao:'Esquecer "vazio" produz a tela branca que parece bug; esquecer "erro" produz o spinner infinito. São quatro caminhos, e o Dashboard do projeto trata os quatro.'},
+
+{tema:'axios',tipo:'aberta',
+ pergunta:'Descreva o caminho completo de um clique em "Entrar" na tela de login até o nome do usuário aparecer no cabeçalho, nomeando a tecnologia responsável por cada etapa.',
+ gabarito:'1) O usuário digita email e senha — os campos estão ligados ao estado pelo `v-model` do VUE. 2) O clique dispara um `@click` que chama a action `login` da store `auth` — PINIA. 3) A action executa `await api.post(\'/api/auth/login\', { email, senha })` — AXIOS, usando a instância com `baseURL` de `services/api.js`. 4) O back-end valida e responde com `{ token, usuario }`. 5) A action grava `token` e `usuario` no state da store e também no `localStorage`, para sobreviver a um F5. 6) Como o state é reativo, todo componente que lê `auth.usuario` — o cabeçalho, a sidebar — re-renderiza automaticamente com o nome: VUE de novo. 7) O `router.push(\'/dashboard\')` troca a tela sem recarregar a página (vue-router), e o `beforeEach` agora encontra o token e deixa passar nas rotas privadas. 8) A partir daí o interceptor do Axios anexa `Authorization: Bearer <token>` em toda requisição seguinte. Transversalmente: o VITE serviu/compilou tudo isso, e o TAILWIND estilizou o formulário e o cabeçalho.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'No bloco `try / catch / finally` de uma busca, o que vai no `finally`?',
+ opcoes:[
+  'O desligamento do "carregando" (`carregando.value = false`), porque o `finally` roda tanto no sucesso quanto na falha',
+  'A mensagem de erro',
+  'A chamada da API',
+  'Nada, o `finally` é opcional e inútil'],
+ correta:0,
+ explicacao:'Se você desligar o "carregando" só no fim do `try`, um erro pula essa linha e a tela fica com o spinner eterno. O `finally` é o que garante o encerramento nos dois caminhos.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'No `catch (e)`, o que significa `e.response` não existir?',
+ opcoes:[
+  'Que a API nem respondeu — servidor fora do ar, sem internet, ou o endereço está errado',
+  'Que a resposta veio vazia, com status 204',
+  'Que o token expirou',
+  'Que o JSON era inválido'],
+ correta:0,
+ explicacao:'Com `e.response` você tem `e.response.status` (404, 500...) e dá para mostrar uma mensagem específica. Sem ele, a requisição não chegou a lugar nenhum — mensagem do tipo "Servidor indisponível. Verifique a conexão."'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'Como enviar `/produtos?limit=5` usando Axios?',
+ opcoes:[
+  '`api.get(\'/produtos\', { params: { limit: 5 } })`',
+  '`api.get(\'/produtos\', { limit: 5 })`',
+  '`api.get(\'/produtos\', { body: { limit: 5 } })`',
+  '`api.post(\'/produtos\', { limit: 5 })`'],
+ correta:0,
+ explicacao:'O Axios monta a query string e cuida do encode. Concatenar na mão (`\'/produtos?limit=\' + x`) funciona até aparecer um acento ou um espaço no valor.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'Para que serve o `timeout: 10000` em `axios.create()`?',
+ opcoes:[
+  'Abortar a requisição depois de 10 segundos sem resposta, caindo no `catch` em vez de travar a tela indefinidamente',
+  'Esperar 10 segundos antes de enviar',
+  'Repetir a requisição a cada 10 segundos',
+  'Manter o cache por 10 segundos'],
+ correta:0,
+ explicacao:'Sem timeout, uma API que não responde deixa o "carregando" na tela para sempre. Relevante no projeto: o free tier do Render dorme e a primeira chamada pode levar dezenas de segundos.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'Qual a diferença entre os status HTTP 401 e 403?',
+ opcoes:[
+  '401 = não autenticado (falta ou expirou o login); 403 = autenticado, mas sem permissão para aquele recurso',
+  '401 = erro do servidor; 403 = erro do cliente',
+  '401 = não encontrado; 403 = requisição inválida',
+  'São sinônimos'],
+ correta:0,
+ explicacao:'"Quem é você?" versus "sei quem você é, e você não pode". No projeto, 401 leva o front a mandar o usuário para o login; 403 é o caso do cadastro pendente de aprovação ou de rota só de ADMIN.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'Um `POST` bem-sucedido normalmente responde com qual status, e onde fica o id do registro criado?',
+ opcoes:[
+  '201 (criado), com o registro em `resposta.data` — ex.: `resposta.data.id`',
+  '200, com o id em `resposta.id`',
+  '204, sem corpo algum',
+  '301, redirecionando para o recurso'],
+ correta:0,
+ explicacao:'Decorar os principais: 200 OK, 201 criado, 400 requisição inválida, 401 não autenticado, 403 sem permissão, 404 não encontrado, 500 erro no servidor.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'Alguém escreve `const dados = api.get(\'/produtos\')` (sem `await`) e o `v-for` não renderiza nada. Por quê?',
+ opcoes:[
+  '`dados` recebeu a Promise, não a resposta — falta `await` (dentro de uma função `async`) e depois usar `.data`',
+  'Porque `get` não existe no Axios',
+  'Porque faltou o `:key` no `v-for`',
+  'Porque a API devolveu vazio'],
+ correta:0,
+ explicacao:'Dois erros comuns do guia andam juntos: esquecer o `await` e usar `resposta` em vez de `resposta.data`. O sintoma é o mesmo — lista vazia, sem erro no console.'},
+
+{tema:'axios',tipo:'mc',
+ pergunta:'O back-end ainda não está pronto. Como desenvolver a tela que consome a API?',
+ opcoes:[
+  'Simular uma API local, por exemplo `npx json-server db.json`, mantendo o mesmo contrato de dados',
+  'Esperar o back-end ficar pronto',
+  'Escrever os dados fixos no `<template>` e apagar depois',
+  'Usar `localStorage` como se fosse a API'],
+ correta:0,
+ explicacao:'É a sugestão do guia. A vantagem sobre dados fixos no componente é que o código de produção já nasce com `api.get`, `try/catch` e os quatro estados de tela — na virada só muda a `baseURL`.'},
+
+/* ------------------------------- TAILWIND CSS ------------------------------- */
+{tema:'tailwind',tipo:'mc',
+ pergunta:'O que caracteriza o Tailwind como framework "utility-first"?',
+ opcoes:[
+  'Ele traz componentes prontos (botão, card, modal) para você usar',
+  'Ele oferece classes utilitárias de propósito único (`flex`, `p-4`, `text-center`) que você compõe direto na marcação',
+  'Ele gera o CSS a partir de um arquivo de tema em JSON',
+  'Ele substitui o CSS por JavaScript'],
+ correta:1,
+ explicacao:'Cada classe faz uma coisa. Em vez de inventar nomes semânticos (`.card-produto`) e manter um CSS paralelo, você descreve o estilo no próprio elemento — e deixa de precisar trocar de arquivo a cada ajuste.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'O que significa dizer que o Tailwind é "mobile-first"?',
+ opcoes:[
+  'Que ele só funciona bem em celular',
+  'Que a classe sem prefixo vale para todas as larguras (começando pela menor) e os prefixos como `md:` aplicam a partir daquele tamanho para cima (`min-width`)',
+  'Que `md:` vale apenas em telas médias, não em grandes',
+  'Que é preciso escrever o CSS do desktop primeiro'],
+ correta:1,
+ explicacao:'Esta é a pegadinha clássica: `md:` não é "só no tablet", é "do tablet para cima" — ele continua valendo no desktop, a menos que um `lg:` sobrescreva. Escreva o layout do celular sem prefixo e vá adicionando prefixos para telas maiores.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'O Dashboard usa `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4`. Quantas colunas aparecem no celular, no tablet e no desktop?',
+ opcoes:['4, 2 e 1','1, 2 e 4','2, 4 e 4','Sempre 4, mudando só a largura'],
+ correta:1,
+ explicacao:'Celular (abaixo de 640px) usa a classe sem prefixo: 1 coluna, cards empilhados. De 640px (`sm`) a 1023px: 2 colunas. De 1024px (`lg`) para cima: 4. É exatamente o padrão de KPIs responsivos do projeto.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'Quais são os breakpoints padrão do Tailwind?',
+ opcoes:[
+  '`sm` 640px, `md` 768px, `lg` 1024px, `xl` 1280px, `2xl` 1536px',
+  '`sm` 320px, `md` 480px, `lg` 720px, `xl` 1080px',
+  '`xs` 0, `sm` 600px, `md` 900px, `lg` 1200px',
+  'Não há padrão, é obrigatório configurar'],
+ correta:0,
+ explicacao:'Vale memorizar: 640 / 768 / 1024 / 1280 / 1536. E são personalizáveis — no Tailwind v4 pela diretiva `@theme` no próprio CSS.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'O Login do projeto usa `flex flex-col sm:flex-row`. Qual o efeito?',
+ opcoes:[
+  'Os itens ficam empilhados na vertical no celular e passam a ficar lado a lado a partir de 640px',
+  'Os itens ficam sempre em linha',
+  'Cria um grid de duas colunas',
+  'Inverte a ordem dos itens no celular'],
+ correta:0,
+ explicacao:'É o recurso responsivo mais usado que existe: trocar a direção do eixo do flex. Vertical onde falta largura, horizontal onde há.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'Sem a tag `<meta name="viewport" content="width=device-width, initial-scale=1.0">` no `index.html`, o que acontece no celular?',
+ opcoes:[
+  'Nada, o Tailwind cuida disso',
+  'O navegador simula uma tela larga (~980px) e aplica um zoom out: o site fica miúdo e os breakpoints de celular nem entram em ação',
+  'O CSS não carrega',
+  'A página não rola'],
+ correta:1,
+ explicacao:'Responsividade começa aí, antes do CSS. Sem o viewport, o celular mente sobre a própria largura e seu `grid-cols-1` nunca é aplicado.'},
+
+{tema:'tailwind',tipo:'mc',
+ pergunta:'No projeto, `src/style.css` tem `@import "tailwindcss"` e o `vite.config.js` carrega `tailwindcss()`. O que isso indica?',
+ opcoes:[
+  'Que o Tailwind foi instalado por CDN',
+  'Que é o Tailwind v4, integrado como plugin do Vite e configurado pelo próprio CSS — sem necessidade de `tailwind.config.js`',
+  'Que o Tailwind está sendo importado duas vezes por erro',
+  'Que o CSS é gerado manualmente'],
+ correta:1,
+ explicacao:'Mudança de versão importante: o v3 pedia `tailwind.config.js` + as diretivas `@tailwind base/components/utilities`. O v4 resolve tudo com um `@import` e configuração em CSS (`@theme`, `@source`).'},
+
+{tema:'tailwind',tipo:'mc',
+ pergunta:'Como o Tailwind evita entregar um CSS gigante em produção?',
+ opcoes:[
+  'Comprimindo o arquivo com gzip',
+  'Escaneando os arquivos do projeto e gerando no CSS final apenas as classes que foram realmente usadas',
+  'Carregando o CSS sob demanda por rota',
+  'Limitando o número de classes disponíveis'],
+ correta:1,
+ explicacao:'Por isso existe o `@source "./**/*.vue"` no `style.css` do projeto: é como o Tailwind sabe onde procurar. E é também a razão pela qual montar classe por concatenação de string (`\'text-\' + cor`) falha — o scanner não encontra a classe completa no código.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'Qual o efeito de `hidden md:block` em uma barra lateral?',
+ opcoes:[
+  'A barra fica escondida no celular e visível a partir de 768px',
+  'A barra fica visível no celular e escondida no desktop',
+  'A barra fica sempre escondida',
+  'A barra vira um menu sanduíche automaticamente'],
+ correta:0,
+ explicacao:'Padrão clássico de navegação: a sidebar aparece só onde há largura; no celular, em geral se usa o par inverso (`md:hidden`) num botão de menu sanduíche.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'Para que serve a combinação `max-w-5xl mx-auto px-4`?',
+ opcoes:[
+  'Limitar a largura do conteúdo, centralizá-lo e garantir respiro nas laterais — o contêiner responsivo típico',
+  'Criar quatro colunas',
+  'Fixar a largura em 5 pixels',
+  'Esconder o conteúdo em telas pequenas'],
+ correta:0,
+ explicacao:'Sem `max-w`, em um monitor largo a linha de texto fica longa demais para ler; sem `px-4`, no celular o texto encosta na borda. Os três juntos resolvem as duas pontas.'},
+
+{tema:'tailwind',tipo:'mc',
+ pergunta:'O que `w-[320px]` representa no Tailwind?',
+ opcoes:[
+  'Um erro de sintaxe',
+  'Valor arbitrário: quando a escala padrão não tem a medida exata que você precisa, declara-se o valor entre colchetes',
+  'Uma largura mínima',
+  'Uma classe só válida no v3'],
+ correta:1,
+ explicacao:'Escape hatch oficial — funciona para quase qualquer propriedade (`top-[7px]`, `bg-[#0b1020]`, `grid-cols-[1fr_auto]`). Útil, mas usar demais é sinal de que a medida deveria entrar no tema.'},
+
+{tema:'responsivo',tipo:'aberta',
+ pergunta:'Explique como você tornaria responsiva uma listagem de produtos em cards, citando as classes que usaria e por quê.',
+ gabarito:'Começo pelo contêiner externo: `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` para limitar e centralizar o conteúdo, com padding lateral crescente. A grade recebe `grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4` — mobile-first: no celular um card por linha ocupando a largura toda (card estreito é ilegível), e mais colunas conforme a tela cresce. Dentro do card, `flex flex-col` com a imagem em `w-full h-40 object-cover` (`object-cover` evita a imagem distorcer em proporções diferentes) e o botão empurrado para baixo com `mt-auto`, de modo que cards de títulos com alturas diferentes fiquem alinhados. Tipografia também escala: `text-base sm:text-lg`. Um filtro lateral ficaria `hidden lg:block`, substituído no celular por um botão `lg:hidden` que abre um painel. Pré-requisito de tudo isso: a meta tag viewport no `index.html`. Teste redimensionando a janela e nas devtools em modo dispositivo.'},
+
+{tema:'tailwind',tipo:'mc',
+ pergunta:'Como funciona a escala de espaçamento do Tailwind?',
+ opcoes:[
+  '1 unidade = 0,25rem = 4px, então `p-2` = 8px, `p-4` = 16px e `p-8` = 32px',
+  'O número é o valor em pixels: `p-4` = 4px',
+  'O número é a porcentagem do container',
+  'Cada número é um múltiplo de 10px'],
+ correta:0,
+ explicacao:'Vale para padding, margin e `gap`. A escala existente é o que dá padronização visual: todo mundo usa os mesmos passos, em vez de um 13px aqui e um 15px ali.'},
+
+{tema:'tailwind',tipo:'mc',
+ pergunta:'O que fazem os prefixos de estado como `hover:`, `focus:`, `disabled:` e `active:`?',
+ opcoes:[
+  'Aplicam o estilo somente naquela interação/condição — ex.: `hover:bg-blue-700 focus:ring-2 disabled:opacity-50`',
+  'Criam animações automáticas',
+  'Alteram a responsividade',
+  'Só funcionam em botões'],
+ correta:0,
+ explicacao:'São as pseudo-classes do CSS viradas prefixo. Podem ser combinadas com breakpoints (`md:hover:bg-blue-700`), e `dark:` segue a mesma lógica para o tema escuro do sistema.'},
+
+{tema:'tailwind',tipo:'mc',
+ pergunta:'Quando usar Flexbox e quando usar Grid?',
+ opcoes:[
+  'Flexbox para uma dimensão (menu, barra de botões); Grid para duas dimensões (galeria de cards, layout do dashboard)',
+  'Flexbox é antigo e Grid o substituiu em tudo',
+  'Grid só funciona em telas grandes',
+  'Flexbox é para texto e Grid para imagens'],
+ correta:0,
+ explicacao:'Resposta curta de prova: Flex = uma linha OU uma coluna; Grid = linhas E colunas ao mesmo tempo. `flex items-center justify-between` para uma navbar; `grid grid-cols-4 gap-6` para os KPIs.'},
+
+{tema:'tailwind',tipo:'mc',
+ pergunta:'`:class="\'bg-\' + cor + \'-500\'"` não aplica cor nenhuma. Por quê, e qual a solução?',
+ opcoes:[
+  'Porque o Tailwind gera o CSS lendo os nomes de classe COMPLETOS no código e não encontra classes montadas por concatenação — a solução é escrever as classes inteiras: `cor === \'ok\' ? \'bg-green-500\' : \'bg-red-500\'`',
+  'Porque `:class` não aceita expressões',
+  'Porque falta `!important`',
+  'Porque é preciso recompilar manualmente'],
+ correta:0,
+ explicacao:'Está nos "erros comuns" do guia. O scanner do Tailwind é textual: ele não executa seu JavaScript, então `bg-green-500` precisa aparecer literalmente em algum arquivo.'},
+
+{tema:'tailwind',tipo:'mc',
+ pergunta:'Qual é a principal desvantagem do utility-first, e como se resolve?',
+ opcoes:[
+  'O HTML acumula muitas classes — resolve-se criando componentes Vue reutilizáveis em vez de repetir as mesmas dezenas de classes',
+  'O CSS final fica enorme',
+  'Não dá para usar media queries',
+  'Perde-se o controle sobre as cores'],
+ correta:0,
+ explicacao:'A professora menciona exatamente isso. O remédio é o componente (`<BotaoPrimario>`, `<Card>`), não um arquivo CSS paralelo: um lugar para ajustar o visual de todos os botões.'},
+
+{tema:'tailwind',tipo:'mc',
+ pergunta:'Nenhuma classe do Tailwind funciona no projeto. Quais as duas causas mais prováveis?',
+ opcoes:[
+  'Faltou o `@import "tailwindcss";` no CSS principal, ou faltou registrar `tailwindcss()` nos plugins do `vite.config.js`',
+  'Falta rodar `npm run build`',
+  'O Pinia não foi instalado',
+  'O navegador está com cache'],
+ correta:0,
+ explicacao:'Esse par é o "erro comum" nº 1 do Tailwind v4 com Vite. Ainda vale conferir se o CSS principal é realmente importado no `main.js`.'},
+
+/* ------------------------------ RESPONSIVIDADE ------------------------------ */
+{tema:'responsivo',tipo:'mc',
+ pergunta:'O que define uma página realmente responsiva?',
+ opcoes:[
+  'Adaptar-se a qualquer tela sem rolagem horizontal e sem texto ilegível, com layout fluido e regras por tamanho de tela',
+  'Ter uma versão separada para celular, em outro endereço',
+  'Carregar rápido',
+  'Funcionar em todos os navegadores'],
+ correta:0,
+ explicacao:'Os três pilares do guia: meta viewport, layout fluido (Flexbox/Grid com larguras relativas) e media queries — que no Tailwind viram os prefixos `sm:`, `md:`, `lg:`.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'Por que evitar largura fixa como `w-[1200px]` em blocos grandes?',
+ opcoes:[
+  'Porque em telas menores que isso o conteúdo não cabe e cria rolagem horizontal — o certo é largura relativa (`w-full`, `max-w-7xl`, %, rem, vw)',
+  'Porque colchetes não funcionam no Tailwind',
+  'Porque px não é suportado em celulares',
+  'Porque deixa a página mais lenta'],
+ correta:0,
+ explicacao:'Está nos erros comuns: usar largura fixa e testar só no monitor do computador. `max-w-*` resolve o caso real — limita em tela grande sem impedir de encolher em tela pequena.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'Como impedir que uma imagem ultrapasse o container no celular?',
+ opcoes:[
+  '`w-full h-auto` (ou `max-w-full`), deixando a imagem fluida',
+  '`w-[400px]` para fixar o tamanho',
+  '`overflow-hidden` no `<body>`',
+  '`hidden md:block` na imagem'],
+ correta:0,
+ explicacao:'`w-full` faz acompanhar o container e `h-auto` preserva a proporção. Para foto em card de altura fixa, a dupla é `h-40 object-cover`, que recorta em vez de distorcer.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'Uma tabela de clientes com muitas colunas quebra o layout no celular. Qual a solução recomendada?',
+ opcoes:[
+  'Envolver a tabela em `<div class="overflow-x-auto">`, para que apenas ela role na horizontal, não a página',
+  'Esconder a tabela no celular com `hidden`',
+  'Diminuir a fonte até caber',
+  'Usar `w-[1200px]` na tabela'],
+ correta:0,
+ explicacao:'É exatamente o que o guia pede para o CTI Insights: cards em 1/2/4 colunas, gráficos `w-full` e tabelas com rolagem própria. A regra geral é que a PÁGINA nunca role na horizontal.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'Por que botões e links devem ter pelo menos cerca de 44 × 44 px no celular?',
+ opcoes:[
+  'Porque é a área mínima confortável para o toque do dedo — alvos menores geram cliques errados (ex.: `py-3 px-4`)',
+  'Porque é o tamanho mínimo que o Tailwind aceita',
+  'Para melhorar o posicionamento no Google',
+  'Porque telas pequenas têm menos pixels'],
+ correta:0,
+ explicacao:'Acessibilidade de toque. Um ícone de 16px pode ficar visualmente igual e ganhar área clicável com padding — a área, não o desenho, é o que importa.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'Como testar a responsividade do jeito que o guia recomenda?',
+ opcoes:[
+  'Abrir o DevTools (F12), ativar o modo dispositivo (Ctrl+Shift+M) e testar pelo menos 360px, 768px e 1280px, verificando rolagem horizontal, legibilidade e alvos de toque',
+  'Apenas redimensionar a janela do navegador no monitor',
+  'Publicar e abrir no celular',
+  'Confiar nas classes do Tailwind'],
+ correta:0,
+ explicacao:'As três larguras cobrem celular, tablet e desktop. O checklist: sem rolagem horizontal, textos legíveis sem zoom, botões fáceis de tocar e nenhuma informação importante sumindo.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'Qual a diferença entre as unidades `rem`, `%` e `vw`?',
+ opcoes:[
+  '`rem` é relativa à fonte da raiz, `%` ao tamanho do elemento pai e `vw` à largura da janela',
+  'São três nomes para pixel',
+  '`rem` é relativa à janela e `vw` à fonte',
+  '`%` só funciona em altura'],
+ correta:0,
+ explicacao:'Unidades relativas são o que torna o layout fluido — e `rem` tem um bônus de acessibilidade: respeita o tamanho de fonte que o usuário configurou no sistema.'},
+
+{tema:'responsivo',tipo:'mc',
+ pergunta:'Como se faz o menu hambúrguer: visível só no celular, menu normal no desktop?',
+ opcoes:[
+  'O botão recebe `md:hidden` e a lista de links `hidden md:flex`, alternando no celular por um `ref` com `:class="aberto ? \'flex\' : \'hidden\'"`',
+  'Dois componentes diferentes, um para cada dispositivo, escolhidos por JavaScript',
+  '`overflow-x-auto` na navbar',
+  'Detectando o aparelho pelo user-agent'],
+ correta:0,
+ explicacao:'Um só markup, dois comportamentos: o CSS decide pela largura e o estado do Vue só controla o abre/fecha no celular. Esse é o Exemplo 2 da seção de responsividade do guia.'},
+
+{tema:'responsivo',tipo:'aberta',
+ pergunta:'Explique a diferença entre "mobile first" e "desktop first", e por que o Tailwind adota o primeiro.',
+ gabarito:'Mobile first é projetar primeiro a tela pequena e ir ACRESCENTANDO para telas maiores; desktop first é o contrário, parte do desktop e vai REMOVENDO/ajustando para telas pequenas. No Tailwind isso é literal: as classes sem prefixo são a base e valem para todas as larguras, e os prefixos (`sm:`, `md:`, `lg:`, `xl:`, `2xl:`) são `min-width`, aplicando daquele tamanho para cima — `grid-cols-1 md:grid-cols-2 lg:grid-cols-4`. Mobile first ganha por duas razões: a maioria do acesso hoje é por celular, e é mais fácil adicionar espaço e colunas quando sobra tela do que decidir o que cortar quando falta. Também força a priorizar o conteúdo essencial. A armadilha a não esquecer: `md:` não significa "somente no tablet", significa "de 768px para cima", seguindo valendo no notebook e no desktop até que um `lg:` sobrescreva.'},
+
+/* ------------------------------- INTEGRAÇÃO ------------------------------- */
+{tema:'integracao',tipo:'mc',
+ pergunta:'Qual frase resume corretamente a divisão de papéis das tecnologias do projeto?',
+ opcoes:[
+  'Vue monta a interface com componentes reativos, Vue Router faz a navegação entre páginas, Pinia guarda o estado compartilhado, Axios conversa com a API, Tailwind estiliza e a responsividade adapta às telas — com o Vite criando, executando e publicando tudo',
+  'Vue constrói o projeto, Vite cria a interface, Pinia conversa com a API, Axios guarda o estado e Tailwind compila o CSS',
+  'Vue e Vite fazem a mesma coisa; Pinia, Axios e Tailwind são opcionais',
+  'Todas são bibliotecas de interface, escolhidas por gosto'],
+ correta:0,
+ explicacao:'É a tabela da primeira página do guia da professora. Guarde a sequência: interface / navegação / estado / HTTP / estilo / build — ela responde meia dúzia de perguntas conceituais possíveis.'},
+
+{tema:'integracao',tipo:'mc',
+ pergunta:'Na tabela do guia, qual é o comando de instalação correto para cada peça?',
+ opcoes:[
+  '`npm create vue@latest` cria o projeto (e instala Router/Pinia se você responder "Yes"); depois `npm install vue-router`, `npm install pinia`, `npm install axios`, `npm install tailwindcss @tailwindcss/vite` — e a responsividade já vem no Tailwind',
+  '`npm install vue` instala tudo junto',
+  '`npm create vite@latest` já instala Pinia, Axios e Tailwind',
+  'Cada biblioteca precisa ser baixada manualmente do site'],
+ correta:0,
+ explicacao:'Detalhe que vale ponto: responsividade NÃO é um pacote — é um conjunto de práticas (meta viewport, layout fluido, prefixos de breakpoint) que o Tailwind já oferece.'},
+
+{tema:'integracao',tipo:'mc',
+ pergunta:'O usuário clica em "Clientes" no menu e a tela troca sem recarregar, já com os dados na tabela. Qual a sequência?',
+ opcoes:[
+  '`<RouterLink>` navega → a guarda `beforeEach` consulta a store de auth e libera → o componente da rota é montado → `onMounted` chama a action → Axios busca na API → o state recebe → o Vue renderiza a tabela',
+  'O Axios navega e o router busca os dados',
+  'O Vite recompila a rota e devolve o HTML pronto',
+  'O Pinia troca a rota e o Tailwind busca os dados'],
+ correta:0,
+ explicacao:'Essa cadeia é a resposta-mãe da prova: Router (qual tela) → Pinia (posso? e onde guardo) → Axios (buscar) → Vue (mostrar) → Tailwind (aparência).'},
+
+{tema:'integracao',tipo:'mc',
+ pergunta:'Coloque em ordem o que acontece ao abrir a lista de produtos: (a) Axios chama a API, (b) o componente é montado e aciona a store, (c) a store grava os produtos no state, (d) o Vue re-renderiza a lista.',
+ opcoes:['a → b → c → d','b → a → c → d','c → b → a → d','b → c → a → d'],
+ correta:1,
+ explicacao:'Componente monta → action da store → Axios busca → state recebe → reatividade redesenha. Essa é a espinha dorsal da aplicação; se você souber contá-la, a parte conceitual da prova está resolvida.'},
+
+{tema:'integracao',tipo:'mc',
+ pergunta:'A API está fora do ar. Qual camada deve detectar e comunicar isso ao usuário?',
+ opcoes:[
+  'O Vite, que avisa no terminal',
+  'O Axios rejeita a Promise; a action da store captura no `try/catch` e grava a mensagem no state; o componente Vue exibe esse estado de erro na tela',
+  'O Tailwind, pintando o erro de vermelho',
+  'O navegador, mostrando sua própria página de erro'],
+ correta:1,
+ explicacao:'Cada camada no seu papel: Axios detecta, Pinia registra, Vue mostra, Tailwind só dá a aparência. Perceba que "quem detecta" e "quem comunica" são lugares diferentes.'},
+
+{tema:'integracao',tipo:'mc',
+ pergunta:'O que acontece ao adicionar um produto ao carrinho, e por que o número no ícone do carrinho muda sem recarregar a página?',
+ opcoes:[
+  'O componente emite um evento para todos os outros componentes',
+  'Uma action do Pinia altera o `state`; como o header lê um getter dessa store e o estado é reativo, o Vue atualiza o número automaticamente',
+  'O Axios notifica o header',
+  'O Vite recompila a página'],
+ correta:1,
+ explicacao:'É a combinação de store única (todos leem o mesmo objeto) com reatividade (quem lê é redesenhado). Sem store, o header precisaria receber o carrinho por props vindas do componente raiz.'},
+
+{tema:'integracao',tipo:'mc',
+ pergunta:'Para publicar a aplicação, qual é a sequência correta?',
+ opcoes:[
+  'Enviar a pasta `src/` para o servidor',
+  'Rodar `npm run build`, publicar a pasta `dist/` gerada, e cadastrar a variável `VITE_API_URL` apontando para a API em produção ANTES do build',
+  'Rodar `npm run dev` no servidor e deixar a porta aberta',
+  'Enviar o `node_modules` junto com o `index.html`'],
+ correta:1,
+ explicacao:'Dev server não é servidor de produção. E como o Vite injeta `import.meta.env.*` em tempo de build, cadastrar a variável depois significa republicar o site apontando para o `localhost` que ninguém alcança.'},
+
+{tema:'integracao',tipo:'mc',
+ pergunta:'Qual das afirmações abaixo é FALSA?',
+ opcoes:[
+  'O Pinia depende do Vue para funcionar, pois usa o sistema de reatividade dele',
+  'O Axios pode ser usado fora do Vue, em qualquer projeto JavaScript',
+  'O Tailwind precisa do Vue para gerar as classes',
+  'O Vite pode servir projetos React, Svelte ou JS puro, não só Vue'],
+ correta:2,
+ explicacao:'Tailwind é independente de framework: ele escaneia arquivos de texto em busca de nomes de classe e gera CSS. Funciona igual em HTML puro, Django, Rails ou Vue.'},
+
+{tema:'integracao',tipo:'mc',
+ pergunta:'Onde, na estrutura do projeto, cada peça costuma aparecer?',
+ opcoes:[
+  'Vue em `src/components/` e `src/App.vue`; Vite em `vite.config.js` e nos scripts do `package.json`; Pinia em `src/stores/`; Axios em `src/services/`; Tailwind nas classes dos templates e em `src/style.css`',
+  'Tudo dentro de `src/main.js`',
+  'Vue em `dist/`, Pinia em `public/`, Axios em `node_modules/`',
+  'Cada um em um repositório separado'],
+ correta:0,
+ explicacao:'Saber apontar o arquivo demonstra que você entendeu os papéis — e é o tipo de pergunta que a professora pode fazer sobre o próprio projeto de vocês.'},
+
+{tema:'integracao',tipo:'aberta',
+ pergunta:'Por que separar "estado" (Pinia), "comunicação" (Axios) e "interface" (Vue) em camadas diferentes, em vez de chamar a API direto dentro do componente?',
+ gabarito:'Por três razões práticas. (1) Reuso: se três telas precisam da lista de produtos, com a chamada dentro do componente são três requisições e três cópias do dado podendo divergir; com store, uma busca e uma fonte da verdade. (2) Manutenção: quando o endpoint muda de nome ou o backend passa a exigir um header, você altera o service/action e nenhum `.vue`. O componente nunca soube a URL. (3) Clareza e testabilidade: o componente fica responsável só por mostrar e capturar interação, então erros de tela e erros de integração não se misturam, e a lógica de negócio (o que é um item válido, como somar o total) vive em um lugar onde pode ser testada sem renderizar nada. O custo é mais arquivos — num projeto muito pequeno chamar o Axios no componente é aceitável; o problema aparece quando a aplicação cresce.'},
+
+{tema:'integracao',tipo:'aberta',
+ pergunta:'A professora pergunta: "o que acontece se eu tirar o Pinia do projeto? A aplicação para de funcionar?" Responda.',
+ gabarito:'Não para de funcionar — Pinia não é obrigatório, é uma solução para um problema específico: estado compartilhado por vários componentes. Sem ele daria para manter os mesmos dados no componente raiz e distribuí-los por `props`, com os filhos devolvendo alterações via `emit` (ou usar `provide`/`inject`). O que piora é a manutenção: props e eventos atravessando níveis que não usam o dado, só repassam (prop drilling), e estado que se perde ao trocar de rota — no nosso projeto, a planilha processada na tela de upload não chegaria à tela de relatório. Já tirar o Vue ou o Vite quebra de fato: o Vue é a aplicação em si, e sem o Vite os `.vue` não compilam. Tirar o Axios é substituível por `fetch` (perdendo baseURL e interceptors, que passariam a ser manuais), e tirar o Tailwind deixa o site funcional, mas sem estilo nenhum.'},
+];
+
+/* =========================================================================
+   APP
+   ========================================================================= */
+const TEMAS = {
+  oficial:   {nome:'Da professora', desc:'as 16 questões do guia, com o gabarito dela'},
+  vue:       {nome:'Vue 3',        desc:'componentes, reatividade e diretivas'},
+  router:    {nome:'Vue Router',   desc:'navegação SPA e guarda de rota'},
+  pinia:     {nome:'Pinia',        desc:'estado global compartilhado'},
+  axios:     {nome:'Axios',        desc:'comunicação HTTP com a API'},
+  tailwind:  {nome:'Tailwind CSS', desc:'classes utilitárias e escala'},
+  responsivo:{nome:'Responsividade',desc:'breakpoints e mobile first'},
+  vite:      {nome:'Vite',         desc:'criar, executar e publicar'},
+  integracao:{nome:'Integração',   desc:'como tudo funciona junto'},
+};
+const SEG_POR_Q = 90;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmt = s => esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
+const shuffle = a => {const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[r[i],r[j]]=[r[j],r[i]]}return r};
+
+const st = {modo:'estudo', temas:new Set(Object.keys(TEMAS)), fila:[], i:0, respostas:[], tempo:0, tick:null};
+
+/* ---------- setup ---------- */
+$('totalQ').textContent = BANCO.length;
+
+$('temas').innerHTML = Object.entries(TEMAS).map(([k,t])=>{
+  const n = BANCO.filter(q=>q.tema===k).length;
+  return `<label class="chk"><input type="checkbox" value="${k}" checked>
+    <span><b>${t.nome}</b> <span style="color:var(--mut)">— ${t.desc}</span></span>
+    <span class="tcount">${n}</span></label>`;
+}).join('');
+
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.mode').forEach(x=>x.classList.remove('sel'));
+  b.classList.add('sel');
+  st.modo = b.dataset.mode;
+  if(st.modo==='relampago'){ $('qtd').value = 10; $('tipo').value = 'mc'; }
+});
+const chks = () => [...document.querySelectorAll('#temas input')];
+$('todos').onclick  = ()=>chks().forEach(c=>c.checked=true);
+$('nenhum').onclick = ()=>chks().forEach(c=>c.checked=false);
+
+$('start').onclick = ()=>{
+  const temas = chks().filter(c=>c.checked).map(c=>c.value);
+  if(!temas.length){ alert('Escolha pelo menos um tema.'); return; }
+  const tipo = $('tipo').value;
+  let pool = BANCO.filter(q=>temas.includes(q.tema) && (tipo==='todas'||q.tipo===tipo));
+  if(!pool.length){ alert('Nenhuma questão com esses filtros. Tente outro tipo.'); return; }
+  const qtd = Math.min(Math.max(1, +$('qtd').value||10), pool.length);
+  iniciar(shuffle(pool).slice(0,qtd));
+};
+
+/* ---------- fluxo ---------- */
+function iniciar(fila){
+  st.fila = fila.map(q=>{
+    if(q.tipo!=='mc') return {...q};
+    const idx = shuffle(q.opcoes.map((_,i)=>i));
+    return {...q, opcoes: idx.map(i=>q.opcoes[i]), correta: idx.indexOf(q.correta)};
+  });
+  st.i = 0;
+  st.respostas = st.fila.map(()=>null);
+  $('setup').classList.add('hide');
+  $('result').classList.add('hide');
+  $('quiz').classList.remove('hide');
+
+  clearInterval(st.tick);
+  if(st.modo==='prova'){
+    st.tempo = st.fila.length * SEG_POR_Q;
+    $('qTimer').classList.remove('hide');
+    st.tick = setInterval(()=>{
+      st.tempo--;
+      const m = Math.floor(st.tempo/60), s = st.tempo%60;
+      $('qTimer').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      $('qTimer').classList.toggle('low', st.tempo < 60);
+      if(st.tempo<=0){ clearInterval(st.tick); finalizar(true); }
+    },1000);
+    $('qTimer').textContent = `${String(Math.floor(st.tempo/60)).padStart(2,'0')}:00`;
+  } else {
+    $('qTimer').classList.add('hide');
+  }
+  render();
+  window.scrollTo(0,0);
+}
+
+function render(){
+  const q = st.fila[st.i], r = st.respostas[st.i];
+  const imediato = st.modo !== 'prova';
+
+  $('qTema').textContent = TEMAS[q.tema].nome;
+  $('qTema').className = 'pill ' + q.tema;
+  $('qNum').textContent = `${st.i+1} / ${st.fila.length}`;
+  $('qBar').style.width = ((st.i)/st.fila.length*100) + '%';
+  $('qText').innerHTML = fmt(q.pergunta);
+  $('qFb').innerHTML = '';
+
+  if(q.tipo==='mc'){
+    $('qAberta').classList.add('hide');
+    $('qOpts').classList.remove('hide');
+    const revelado = imediato && r && r.resp !== null;
+    $('qOpts').innerHTML = q.opcoes.map((o,i)=>{
+      let cls = 'opt';
+      if(revelado){
+        if(i===q.correta) cls += ' ok';
+        else if(r.resp===i) cls += ' bad';
+      } else if(r && r.resp===i) cls += ' sel';
+      return `<button class="${cls}" data-i="${i}" ${revelado?'disabled':''}>
+        <kbd>${i+1}</kbd><span>${fmt(o)}</span></button>`;
+    }).join('');
+    $('qOpts').querySelectorAll('.opt').forEach(b=>b.onclick=()=>responder(+b.dataset.i));
+    if(revelado) feedbackMC(q, r);
+  } else {
+    $('qOpts').classList.add('hide');
+    $('qAberta').classList.remove('hide');
+    $('qResp').value = (r && r.texto) || '';
+    if(r && r.revelado) gabarito(q, r);
+  }
+  nav();
+}
+
+function nav(){
+  const q = st.fila[st.i], r = st.respostas[st.i];
+  const imediato = st.modo !== 'prova';
+  const ultimo = st.i === st.fila.length-1;
+  let html = '';
+
+  if(q.tipo==='aberta' && !(r && r.revelado)){
+    html += `<button class="primary grow" data-act="ver">Ver resposta modelo</button>`;
+  } else if(q.tipo==='aberta' && imediato && r && r.revelado && r.acerto===undefined){
+    html += `<button class="grow" data-act="auto1">Eu errei</button>
+             <button class="grow" data-act="auto2">Parcialmente</button>
+             <button class="primary grow" data-act="auto3">Eu acertei</button>`;
+  } else {
+    if(st.i>0) html += `<button data-act="prev">Voltar</button>`;
+    html += `<button class="primary grow" data-act="next">${ultimo?'Finalizar':'Próxima'}</button>`;
+  }
+  $('qNav').innerHTML = html;
+  $('qNav').querySelectorAll('button').forEach(b=>b.onclick=()=>acao(b.dataset.act));
+}
+
+function acao(a){
+  const q = st.fila[st.i];
+  if(a==='prev'){ st.i--; render(); window.scrollTo(0,0); return; }
+  if(a==='next'){
+    if(st.i===st.fila.length-1) finalizar();
+    else { st.i++; render(); window.scrollTo(0,0); }
+    return;
+  }
+  if(a==='ver'){
+    st.respostas[st.i] = {resp:null, texto:$('qResp').value, revelado:true};
+    if(st.modo==='prova'){ st.respostas[st.i].acerto = null; }
+    render();
+    return;
+  }
+  if(a && a.startsWith('auto')){
+    const map = {auto1:0, auto2:0.5, auto3:1};
+    st.respostas[st.i].acerto = map[a];
+    nav();
+    return;
+  }
+}
+
+function responder(i){
+  const q = st.fila[st.i];
+  st.respostas[st.i] = {resp:i, acerto: i===q.correta ? 1 : 0};
+  if(st.modo==='prova'){
+    if(st.i===st.fila.length-1){ render(); }
+    else { st.i++; render(); window.scrollTo(0,0); }
+  } else {
+    render();
+  }
+}
+
+function feedbackMC(q, r){
+  const acertou = r.resp === q.correta;
+  $('qFb').innerHTML = `<div class="fb ${acertou?'ok':'bad'}">
+    <b>${acertou?'Correto':'Resposta correta: '+fmt(q.opcoes[q.correta])}</b>
+    ${fmt(q.explicacao)}</div>`;
+}
+function gabarito(q, r){
+  $('qFb').innerHTML = `<div class="fb gab"><b>Resposta modelo</b>${fmt(q.gabarito)}</div>`;
+}
+
+/* ---------- resultado ---------- */
+function finalizar(porTempo){
+  clearInterval(st.tick);
+  const pts = st.respostas.reduce((s,r)=> s + (r && typeof r.acerto==='number' ? r.acerto : 0), 0);
+  const tot = st.fila.length;
+  const pc = Math.round(pts/tot*100);
+
+  $('quiz').classList.add('hide');
+  $('result').classList.remove('hide');
+  $('rScore').innerHTML = `${pts.toString().replace('.',',')}<small>/${tot}</small>`;
+
+  let msg;
+  if(porTempo) msg = `O tempo acabou. `;
+  else msg = '';
+  msg += pc>=85 ? `${pc}% — você sabe a matéria. Revise só os erros abaixo.`
+      : pc>=70 ? `${pc}% — base boa. Os erros abaixo são o que falta.`
+      : pc>=50 ? `${pc}% — metade do caminho. Vale reler os temas mais fracos e refazer.`
+      : `${pc}% — comece pelo tema com a barra mais baixa e refaça em modo Estudo.`;
+  const abertas = st.fila.filter((q,i)=>q.tipo==='aberta' && st.respostas[i] && st.respostas[i].acerto===null).length;
+  if(abertas) msg += ` (${abertas} discursiva(s) não autoavaliada(s) contaram como zero.)`;
+  $('rMsg').textContent = msg;
+
+  const porTema = {};
+  st.fila.forEach((q,i)=>{
+    const r = st.respostas[i];
+    porTema[q.tema] = porTema[q.tema] || {ac:0, tot:0};
+    porTema[q.tema].tot++;
+    porTema[q.tema].ac += (r && typeof r.acerto==='number' ? r.acerto : 0);
+  });
+  $('rTemas').innerHTML = Object.entries(porTema).map(([k,v])=>{
+    const p = Math.round(v.ac/v.tot*100);
+    const cor = p>=80?'var(--ok)':p>=50?'var(--warn)':'var(--bad)';
+    return `<div class="tline"><span class="nm">${TEMAS[k].nome}</span>
+      <span class="tb"><i style="width:${p}%;background:${cor}"></i></span>
+      <span class="vl">${v.ac.toString().replace('.',',')}/${v.tot}</span></div>`;
+  }).join('');
+
+  const erradas = st.fila.map((q,i)=>({q, r:st.respostas[i]}))
+    .filter(x=> !x.r || x.r.acerto === 0 || x.r.acerto === null || x.r.acerto === 0.5);
+  $('rRev').innerHTML = erradas.length
+    ? `<div class="card"><h2>Revisão — ${erradas.length} questão(ões) a reforçar</h2>` +
+      erradas.map(({q,r})=>{
+        if(q.tipo==='mc'){
+          const marcou = r && r.resp!==null && r.resp!==undefined ? fmt(q.opcoes[r.resp]) : '<i>não respondida</i>';
+          return `<div class="rev"><div class="rq">[${TEMAS[q.tema].nome}] ${fmt(q.pergunta)}</div>
+            <div class="ra">Você marcou: ${marcou}</div>
+            <div class="rc">Correta: ${fmt(q.opcoes[q.correta])}</div>
+            <div class="rx">${fmt(q.explicacao)}</div></div>`;
+        }
+        return `<div class="rev"><div class="rq">[${TEMAS[q.tema].nome}] ${fmt(q.pergunta)}</div>
+          <div class="rx"><b>Resposta modelo:</b> ${fmt(q.gabarito)}</div></div>`;
+      }).join('') + '</div>'
+    : `<div class="card"><h2>Nenhum erro</h2><p class="sub" style="margin:0">Gabaritou. Troque de tema ou aumente a quantidade de questões.</p></div>`;
+
+  st.erradas = erradas.map(x=>x.q);
+  $('redoErr').disabled = !erradas.length;
+  window.scrollTo(0,0);
+}
+
+$('again').onclick = ()=>{
+  $('result').classList.add('hide');
+  $('setup').classList.remove('hide');
+  window.scrollTo(0,0);
+};
+$('redoErr').onclick = ()=>{
+  if(!st.erradas || !st.erradas.length) return;
+  st.modo = 'estudo';
+  iniciar(shuffle(st.erradas));
+};
+$('sair').onclick = ()=>{
+  clearInterval(st.tick);
+  $('quiz').classList.add('hide');
+  $('setup').classList.remove('hide');
+  window.scrollTo(0,0);
+};
+
+/* ---------- teclado ---------- */
+document.addEventListener('keydown', e=>{
+  if($('quiz').classList.contains('hide')) return;
+  if(e.target.tagName === 'TEXTAREA') return;
+  const q = st.fila[st.i];
+  if(e.key>='1' && e.key<='5' && q.tipo==='mc'){
+    const b = $('qOpts').querySelector(`.opt[data-i="${+e.key-1}"]`);
+    if(b && !b.disabled) b.click();
+  }
+  if(e.key==='Enter'){
+    const b = $('qNav').querySelector('[data-act="next"]') || $('qNav').querySelector('[data-act="ver"]');
+    if(b) b.click();
+  }
+  if(e.key==='Escape') $('sair').click();
+});
+</script>
+</body>
+</html>
